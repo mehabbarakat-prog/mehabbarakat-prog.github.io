@@ -307,7 +307,7 @@ async function probePlace(dh,e){
   if(found.length>1)bindAlbum(dh)}
 
 let mapJson=null;
-async function setMapBtn(e){
+async function setMapBtn(e,fb){
   let u=(e.mapUrl||'').trim(),ab=(e.about||'').trim();
   if(!/^https?:\/\//i.test(u)||!ab){
     try{if(!mapJson)mapJson=await (await fetch('data/places-map.json',{cache:'no-cache'})).json()}catch(_){mapJson={}}
@@ -316,6 +316,7 @@ async function setMapBtn(e){
     if(!/^https?:\/\//i.test(u))u=String(j.map||'').trim();
     if(!ab)ab=String(j.about||'').trim();
   }
+  if(!ab&&fb)ab=fb.split('\n').map(l=>l.replace(/\t+/g,' ').trim()).filter(Boolean).join('\n');
   const b=document.getElementById('mapbtn');
   if(b&&/^https?:\/\//i.test(u)){b.href=u;b.style.display=''}
   const a=document.getElementById('aboutbox');
@@ -326,7 +327,11 @@ function renderDetail(e){
   let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${S.label}</h1></header><main>`;
   const urls=String(e.image||'').split(/[\n|,]+/).map(x=>x.trim()).filter(Boolean);
   const isPlace=e.section==='places';
-  const cap=`<div class="cap"><h3>${esc(e.title)}</h3>${e.description?`<p>${esc(e.description)}</p>`:''}</div>`;
+  const full=String(e.description||'').trim();
+  const isLong=isPlace&&(full.length>120||full.includes('\n'));
+  let strip=full;
+  if(isLong){const m=full.split(/[.!؟?\n]/)[0].trim();strip=m.length>110?m.slice(0,110).replace(/\s+\S*$/,'')+'…':m}
+  const cap=`<div class="cap"><h3>${esc(e.title)}</h3>${strip?`<p>${esc(strip)}</p>`:''}</div>`;
   const one=img=>`<img src="${esc(img)}" alt="${esc(e.title)}" loading="lazy" onerror="this.closest('.dhero').classList.add('noimg');this.remove()">`;
   if(isPlace&&urls.length>1){
     h+=`<div class="dhero" id="dh" style="background:${S.tint}">${albumHtml(urls,e.title)}<div class="ov"></div><div class="ph">${S.icon}</div>${cap}</div>`;
@@ -347,7 +352,7 @@ function renderDetail(e){
   if(wa)h+=`<a class="btn o" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 تواصل عبر واتساب</a>`;
   h+='</main>';$.innerHTML=h;
   document.getElementById('back').onclick=()=>history.back();
-  if(isPlace)setMapBtn(e);
+  if(isPlace)setMapBtn(e,isLong?full:'');
   if(isPlace){const dh=document.getElementById('dh');if(dh){if(urls.length>1)bindAlbum(dh);else if(!urls.length)probePlace(dh,e)}}
   const cp=document.getElementById('cp');
   if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(e.phone)}catch(_){const t=document.createElement('textarea');t.value=e.phone;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast('تم نسخ الرقم')}}
