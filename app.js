@@ -493,7 +493,7 @@ render();
       return false}catch(e){return true}}
   if(supported())return;
   const st=document.createElement('style');
-  st.textContent='.svgi{display:inline-flex;vertical-align:-.15em;width:1.1em;height:1.1em}.svgi svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}';
+  st.textContent='nav button.on .svgi{color:#fff}.sec .i .svgi{color:#152C52}.svgi{display:inline-flex;vertical-align:-.15em;width:1.1em;height:1.1em}.svgi svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}';
   document.head.appendChild(st);
   const root=document.getElementById('app');
   const mo=new MutationObserver(run);
