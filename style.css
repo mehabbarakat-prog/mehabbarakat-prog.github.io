@@ -143,15 +143,3 @@ nav button.on span{background:linear-gradient(135deg,var(--navy2),var(--navy))}
 .about{margin:18px 4px 8px;text-align:right}
 .about h2{font-size:17px;margin:0 0 8px;color:var(--navy)}
 .about p{margin:0;font-size:16px;line-height:2;color:#2B3A4D;white-space:pre-line;text-align:right}
-
-nav button{min-width:0}
-nav button span{width:min(64px,80%)}
-.seg{display:flex;background:#E9E4D6;border-radius:14px;padding:4px;margin-bottom:14px;gap:4px}
-.seg button{flex:1;border:0;background:none;font:inherit;font-weight:700;font-size:14px;color:var(--ink);padding:11px 4px;border-radius:11px;cursor:pointer}
-.seg button.on{background:linear-gradient(135deg,var(--navy2),var(--navy));color:#fff;box-shadow:0 2px 6px rgba(14,31,61,.25)}
-.nw{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;text-align:right}
-.nw h3{margin:0;font-size:18px;color:var(--navy);line-height:1.6}
-.nw small{display:block;color:#71808F;font-size:12px;margin-top:2px}
-.nw img{display:block;width:100%;height:auto;max-height:60vh;object-fit:contain;border-radius:12px;margin-top:10px;background:#EFEBDD}
-.nw p{margin:8px 0 0;font-size:15.5px;line-height:1.9;color:#2B3A4D;white-space:pre-line}
-.nw .btn{margin-top:12px}

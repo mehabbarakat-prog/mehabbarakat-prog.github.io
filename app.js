@@ -198,7 +198,7 @@ function matches(e,text){
 let entries=BUNDLED;
 try{const c=JSON.parse(localStorage.getItem('cg-data')||'null');if(Array.isArray(c)&&c.length)entries=c}catch(e){}
 try{const c=localStorage.getItem('cg-city');if(c){CITY=c;document.title=c}}catch(e){}
-let st={hub:null,section:null,query:'',loading:false,detail:null,installHelp:false,prayers:false};
+let st={section:null,query:'',loading:false,detail:null,installHelp:false,prayers:false};
 const $=document.getElementById('app');
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
 async function shareApp(){const d={title:CITY,text:'دليل '+CITY+' - خدمات القرية في تطبيق واحد',url:APP_LINK};if(navigator.share){try{await navigator.share(d)}catch(_){}}else{try{await navigator.clipboard.writeText(APP_LINK);toast('اتنسخ لينك التطبيق')}catch(_){toast(APP_LINK)}}}
@@ -211,18 +211,16 @@ function withExtras(list){
 async function reload(){
   st.loading=true;render();
   await loadExtras();
-  await loadHub();
   const d=await loadFromSheet();
   if(d){entries=withExtras(d);try{localStorage.setItem('cg-data',JSON.stringify(d));localStorage.setItem('cg-city',CITY)}catch(e){}}
   else{entries=withExtras(entries);toast('تعذّر تحديث البيانات، بنعرض آخر نسخة محفوظة')}
   st.loading=false;render()}
 function go(section,push=true){
-  st.hub=section==='hub'?(st.hub||'news'):null;if(section==='hub')section=null;
   st.section=section;st.query='';st.detail=null;st.prayers=false;
-  if(push)history.pushState({s:section,d:null,h:st.hub},'');
+  if(push)history.pushState({s:section,d:null},'');
   render();window.scrollTo(0,0)}
 function openDetail(i){st.detail=i;history.pushState({s:st.section,d:i},'');render();window.scrollTo(0,0)}
-window.addEventListener('popstate',e=>{const s=e.state||{s:null,d:null};st.section=s.s;st.detail=s.d;st.prayers=!!s.p;st.hub=s.h||null;st.query='';render()});
+window.addEventListener('popstate',e=>{const s=e.state||{s:null,d:null};st.section=s.s;st.detail=s.d;st.prayers=!!s.p;st.query='';render()});
 history.replaceState({s:null,d:null},'');
 // ====== تثبيت التطبيق ======
 let deferredPrompt=null;
@@ -234,47 +232,11 @@ function card(e){const i=entries.indexOf(e);const S=SECTIONS[e.section];
   return `<div class="card" data-d="${i}"><div class="ci">${S.icon}</div><div class="tx"><b>${esc(e.title)}</b><small>${esc(e.route||e.location||S.label)}</small></div><div class="ch">‹</div></div>`}
 function infoRow(icon,label,val,ph){return `<div class="info"><span class="i">${icon}</span><div><small>${label}</small><div class="${ph?'ph':''}">${esc(val)}</div></div></div>`}
 function nav(){
-  const sel=st.hub?4:st.section==='rides'||st.section==='tukTuks'?1:st.section==='contacts'?2:st.section==='places'?3:0;
-  const t=[['🏠','الرئيسية',null],['🚌','المواصلات','rides'],['📞','أرقام مهمة','contacts'],['📍','عن قريتنا','places'],['📰','أخبار وعروض','hub']];
+  const sel=st.section==='rides'||st.section==='tukTuks'?1:st.section==='contacts'?2:st.section==='places'?3:0;
+  const t=[['🏠','الرئيسية',null],['🚌','المواصلات','rides'],['📞','أرقام مهمة','contacts'],['📍','عن قريتنا','places']];
   return `<nav><div class="in">${t.map((x,i)=>`<button class="${i===sel?'on':''}" data-n="${x[2]||''}"><span>${x[0]}</span>${x[1]}</button>`).join('')}</div></nav>`}
-
-// ====== أخبار وعروض ======
-const HUB_TABS={news:['الأخبار','قائمة أخبار القرية','قائمة اخبار القرية','news','News'],offers:['العروض','قائمة عروض القرية','offers','Offers']};
-const HUB_COLS={title:['title','عنوان الخبر','عنوان العرض','العنوان','الخبر','العرض','name'],body:['text','details','body','تفاصيل الخبر','تفاصيل العرض','التفاصيل','النص','الوصف','description'],date:['date','التاريخ','تاريخ'],phone:['phone','الهاتف','رقم'],image:['image','image_url','صورة','الصورة'],active:['active','نشط','فعال']};
-let hub={news:[],offers:[]};
-try{const c=JSON.parse(localStorage.getItem('cg-hub')||'null');if(c&&c.news&&c.offers)hub=c}catch(e){}
-function parseHubDate(v){if(!v)return null;const m=String(v).trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);if(m){let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[2]-1,+m[1]).getTime()}const t=Date.parse(v);return isNaN(t)?null:t}
-function hubFromCsv(csv){
-  const rows=parseCsv(csv);if(rows.length<1)return null;
-  const header=rows[0].map(norm),col={};
-  for(const k in HUB_COLS){col[k]=null;for(const a of HUB_COLS[k]){const i=header.indexOf(norm(a));if(i>=0){col[k]=i;break}}}
-  if(col.title==null)return null;
-  const g=(r,k)=>{const i=col[k];return i==null||i>=r.length?'':String(r[i]).trim()};
-  const out=[];
-  rows.slice(1).forEach((r,i)=>{const title=g(r,'title');if(!title)return;
-    if(['false','no','لا','0','غير نشط','مخفي'].includes(g(r,'active').toLowerCase()))return;
-    const d=g(r,'date');out.push({title,body:g(r,'body'),date:d,ts:parseHubDate(d),phone:g(r,'phone'),image:g(r,'image'),i})});
-  if(out.some(x=>x.ts!=null))out.sort((a,b)=>(b.ts??-1)-(a.ts??-1)||a.i-b.i);
-  return out}
-async function loadHub(){
-  const res={news:null,offers:null};
-  for(const k of ['news','offers']){
-    for(const name of HUB_TABS[k]){const csv=await fetchTab(name);if(csv==null)continue;const l=hubFromCsv(csv);if(l){res[k]=l;break}}}
-  if(res.news||res.offers){hub={news:res.news||hub.news,offers:res.offers||hub.offers};try{localStorage.setItem('cg-hub',JSON.stringify(hub))}catch(e){}}}
-function renderHub(){
-  const k=st.hub,list=hub[k]||[];
-  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>أخبار وعروض</h1><button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
-  if(st.loading)h+='<div class="bar"></div>';
-  h+=`<div class="seg" role="tablist"><button role="tab" aria-selected="${k==='news'}" class="${k==='news'?'on':''}" data-h="news">📰 أخبار القرية</button><button role="tab" aria-selected="${k==='offers'}" class="${k==='offers'?'on':''}" data-h="offers">🏷️ عروض القرية</button></div>`;
-  if(!list.length)h+=`<p class="empty">${k==='news'?'مفيش أخبار دلوقتي.<br>أول ما يتضاف خبر جديد هيظهر هنا.':'مفيش عروض دلوقتي.<br>أول ما يتضاف عرض جديد هيظهر هنا.'}</p>`;
-  h+=list.map(x=>`<article class="nw"><h3>${esc(x.title)}</h3>${x.date?`<small>${esc(x.date)}</small>`:''}${x.image?`<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">`:''}${x.body?`<p>${esc(x.body)}</p>`:''}${x.phone?`<a class="btn f" href="tel:${esc(x.phone.replace(/[^\d+]/g,''))}">📞 ${esc(x.phone)}</a>`:''}</article>`).join('');
-  h+='</main>'+nav();
-  $.innerHTML=h;bind();
-  $.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{st.hub=b.dataset.h;history.replaceState({s:null,d:null,h:st.hub},'');render();window.scrollTo(0,0)});
-}
 function render(){
   if(st.prayers)return renderPrayers();
-  if(st.hub)return renderHub();
   if(st.detail!=null&&entries[st.detail]){return renderDetail(entries[st.detail])}
   const sec=st.section,home=!sec&&!st.query;
   const results=entries.filter(e=>(!sec||e.section===sec)&&(!st.query||matches(e,st.query)));

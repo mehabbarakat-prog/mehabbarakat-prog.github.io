@@ -1,0 +1,405 @@
+'use strict';
+window.APP_V='10';
+// ====== الإعدادات ======
+// ملف البيانات: لازم يتشارك "أي شخص معه الرابط: مشاهد".
+// أسماء الأوراق وعناوين الأعمدة (بالإنجليزي) زي ما هي في ورقة readme.
+const SHEET_ID='1GIYaWIiiyGC9xDJAvla1cJ9OkcchU_TU';
+const APP_LINK='https://is.gd/MitAfif';
+const WA_SVG='<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413"/></svg>';
+const FB_SVG='<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M13.5 22v-8.2h2.8l.4-3.2h-3.2V8.5c0-.9.3-1.6 1.7-1.6h1.5V4.1c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.6H7.7v3.2h2.8V22h3z"/></svg>';
+let CITY='دليل قريتنا';
+const SECTIONS={
+  shops:{label:'المحلات',sub:'إعلانات وعروض',icon:'🏪',tint:'#F7E9D5',tabs:['shops','المحلات','Shops']},
+  rides:{label:'المواصلات',sub:'السائقين والخطوط',icon:'🚌',tint:'#DCECE6',tabs:['lines','المواصلات','Rides','Transport']},
+  tukTuks:{label:'التوك توك',sub:'السائقين والأجرة',icon:'🛺',tint:'#F6EED4',tabs:['tuktuk','التوك توك','TukTuks','Tuk Tuks']},
+  services:{label:'خدمات قريتنا',sub:'الجهات وأرقامها',icon:'🛎️',tint:'#DEEAF1',tabs:['services','خدمات المدينة','Services']},
+  contacts:{label:'أرقام مهمة',sub:'أشخاص للتواصل',icon:'📇',tint:'#F3E4E3',tabs:['contacts','أرقام مهمة','Contacts']},
+  places:{label:'عن قريتنا',sub:'نبذة وأماكن معروفة',icon:'📍',tint:'#E7E7F2',tabs:['places','عن المدينة','Places']}
+};
+const ABOUT_TABS=['about','About'];
+// ====== مواقيت الصلاة (ميت عفيف - الباجور، المنوفية) ======
+// الحساب محلي بالكامل (بدون إنترنت) بالطريقة المصرية: الفجر 19.5°، العشاء 17.5°
+const PRAYER_LAT=30.3888723, PRAYER_LON=31.093954;
+const PRAYER_ROWS=[{k:'fajr',label:'الفجر'},{k:'sunrise',label:'الشروق'},{k:'dhuhr',label:'الظهر'},{k:'asr',label:'العصر'},{k:'maghrib',label:'المغرب'},{k:'isha',label:'العشاء'}];
+const PRAYERS5=PRAYER_ROWS.filter(p=>p.k!=='sunrise');
+const ABOUT_VILLAGE=[
+'هذه القرية العزيزة والغالية علينا جميعا هي مسقط رؤوسنا وهي جزء من الوطن الاكبر مصر.',
+'والتي يطلق عليها قرية السنية وذلك لاعتدال اهلها ووسطيتهم واندماجهم جميعا بكل طوائفهم مسلمين ومسيحيين، بها المسجد وبها الكنيسة.',
+'وبها كان ابائنا واجدادنا وبها خيرة شبابنا.',
+'وخرج منها العلماء والمثقفين ومازالت وستظل منارة للعلم.'];
+const _dtr=d=>d*Math.PI/180, _rtd=r=>r*180/Math.PI, _fixH=h=>((h%24)+24)%24;
+const _julian=(y,m,d)=>{if(m<=2){y--;m+=12}const A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5};
+const _sunPos=jd=>{const D=jd-2451545.0,g=_dtr(357.529+0.98560028*D),q=280.459+0.98564736*D,L=_dtr(q+1.915*Math.sin(g)+0.020*Math.sin(2*g)),e=_dtr(23.439-0.00000036*D);
+  let RA=_rtd(Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)))/15;RA=_fixH(RA);
+  return{decl:_rtd(Math.asin(Math.sin(e)*Math.sin(L))),eqt:q/15-RA}};
+function _midDay(jd,t){return _fixH(12-_sunPos(jd+t).eqt)}
+function _timeAngle(jd,lat,alt,t,dir){const s=_sunPos(jd+t);
+  const c=(-Math.sin(_dtr(alt))-Math.sin(_dtr(s.decl))*Math.sin(_dtr(lat)))/(Math.cos(_dtr(s.decl))*Math.cos(_dtr(lat)));
+  const T=_rtd(Math.acos(Math.min(1,Math.max(-1,c))))/15;
+  return _midDay(jd,t)+(dir==='ccw'?-T:T)}
+function _asr(jd,lat,t){const s=_sunPos(jd+t);const alt=-_rtd(Math.atan(1/(1+Math.tan(_dtr(Math.abs(lat-s.decl))))));return _timeAngle(jd,lat,alt,t,'cw')}
+function prayerTimes(date){
+  const tz=-new Date(date.getFullYear(),date.getMonth(),date.getDate(),12).getTimezoneOffset()/60;
+  const jd=_julian(date.getFullYear(),date.getMonth()+1,date.getDate())-PRAYER_LON/(15*24);
+  let t={fajr:5/24,sunrise:6/24,dhuhr:12/24,asr:13/24,maghrib:18/24,isha:19/24};
+  for(let i=0;i<3;i++)t={
+    fajr:_timeAngle(jd,PRAYER_LAT,19.5,t.fajr,'ccw')/24,
+    sunrise:_timeAngle(jd,PRAYER_LAT,0.833,t.sunrise,'ccw')/24,
+    dhuhr:_midDay(jd,t.dhuhr)/24,
+    asr:_asr(jd,PRAYER_LAT,t.asr)/24,
+    maghrib:_timeAngle(jd,PRAYER_LAT,0.833,t.maghrib,'cw')/24,
+    isha:_timeAngle(jd,PRAYER_LAT,17.5,t.isha,'cw')/24};
+  const o={};for(const k in t)o[k]=_fixH(t[k]*24+tz-PRAYER_LON/15);
+  return o}
+const fmtT=h=>{let H=Math.floor(h),M=Math.round((h-H)*60);if(M===60){M=0;H=(H+1)%24}const ap=H<12?'ص':'م';return (H%12||12)+':'+String(M).padStart(2,'0')+' '+ap};
+function nextPrayer(){const now=new Date();const t=prayerTimes(now);const cur=now.getHours()+now.getMinutes()/60+now.getSeconds()/3600;
+  for(const p of PRAYERS5){if(t[p.k]>cur)return{k:p.k,label:p.label,h:t[p.k],tomorrow:false}}
+  const tm=new Date(now);tm.setDate(tm.getDate()+1);const t2=prayerTimes(tm);return{k:'fajr',label:'الفجر',h:t2.fajr,tomorrow:true}}
+function cdString(n){const now=new Date();const base=new Date(now);base.setHours(0,0,0,0);
+  const target=new Date(base.getTime()+n.h*3600000+(n.tomorrow?86400000:0));
+  let s=Math.max(0,Math.floor((target-now)/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;
+  return 'متبقي '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')}
+function prayerCard(){const n=nextPrayer();return `<button class="prc" id="prc"><small>🕌 مواقيت الصلاة</small><div class="nx"><b id="prc-name">الصلاة الجاية: ${n.label}</b><span class="tm" id="prc-time">${fmtT(n.h)}</span></div><div class="cd" id="prc-cd"></div></button>`}
+function aboutBlock(){return `<div class="aboutv"><h2>نبذة عن القرية</h2>${ABOUT_VILLAGE.map(p=>`<p>${p}</p>`).join('')}</div>`}
+function renderPrayers(){
+  const t=prayerTimes(new Date());
+  let hijri='';try{hijri=new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date())}catch(e){}
+  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>مواقيت الصلاة</h1></header><main>`;
+  h+=`<div class="prhead"><div class="hj">🌙 ${hijri}</div><div class="loc">📍 ميت عفيف - مركز الباجور، المنوفية</div></div>`;
+  h+='<div class="prcard">'+PRAYER_ROWS.map(p=>`<div class="prw" data-k="${p.k}"><span>${p.label}</span><b>${fmtT(t[p.k])}</b></div>`).join('')+'</div>';
+  h+='<div class="prcd" id="pr-cd"></div>';
+  h+='</main>'+nav();
+  $.innerHTML=h;
+  document.getElementById('back').onclick=()=>history.back();
+  $.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>go(b.dataset.n||null));
+  tick()}
+function tick(){const n=nextPrayer();const cd=cdString(n);
+  const e1=document.getElementById('prc-cd');if(e1)e1.textContent=cd;
+  const e2=document.getElementById('prc-name');if(e2)e2.textContent='الصلاة الجاية: '+n.label+(n.tomorrow?' (بكرة)':'');
+  const e3=document.getElementById('prc-time');if(e3)e3.textContent=fmtT(n.h);
+  const e4=document.getElementById('pr-cd');if(e4)e4.textContent='الصلاة الجاية: '+n.label+' '+fmtT(n.h)+' • '+cd;
+  document.querySelectorAll('.prw').forEach(r=>r.classList.toggle('on',r.dataset.k===n.k))}
+setInterval(tick,1000);
+
+const BUNDLED=[
+  {section:'services',title:'الإسعاف',description:'بلاغات الطوارئ الطبية.',phone:'123'},
+  {section:'services',title:'شرطة النجدة',description:'بلاغات الطوارئ للشرطة.',phone:'122'},
+  {section:'services',title:'المطافئ',description:'بلاغات الحرائق.',phone:'180'}
+];
+const ALIASES={
+  title:['title','name','line_name','driver_name','الاسم','العنوان','اسم المحل','المحل','الجهة'],
+  description:['description','details','الوصف','التفاصيل','نبذة','ملاحظات'],
+  location:['location','address','area','الموقع','العنوان التفصيلي','المكان','المنطقة'],
+  from:['from','من'],
+  to:['to','إلى','الي','الى'],
+  time_from:['time_from','من الساعة'],
+  time_to:['time_to','حتى','الى الساعة','إلى الساعة'],
+  route:['route','line','الخط','خط السير','المسار'],
+  driver:['driver','driver_name','السائق','اسم السائق'],
+  fare:['fare','price','الأجرة','الاجرة','السعر'],
+  phone:['phone','mobile','tel','الهاتف','التليفون','الموبايل','رقم الهاتف','رقم التليفون','رقم'],
+  whatsapp:['whatsapp','واتساب','الواتساب','واتس'],
+  active:['active','enabled','نشط','فعال','مفعل'],
+  tag:['category','type','role','التصنيف','النوع','الدور','الوظيفة'],
+  hours:['hours','المواعيد','ساعات العمل'],
+  featured:['featured','مميز'],
+  order:['order','الترتيب'],
+  about:['about','description_long','long_description','about_long','نبذة عن المكان','عن المكان','وصف طويل','الوصف الطويل'],
+  mapurl:['map_url','map','maps','location_url','خريطة','الخريطة','لوكيشن','رابط الخريطة'],
+  image:['image','image_url','photo','img','صورة','الصورة','صوره','لوجو','logo'],
+  section:['section','القسم']
+};
+// ====== أدوات ======
+const norm=s=>String(s||'').toLowerCase().trim().replace(/[أإآٱ]/g,'ا').replace(/[ىی]/g,'ي').replace(/ة/g,'ه').replace(/[ـ\u064B-\u065F]/g,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const slug=s=>norm(s).replace(/[^\u0621-\u064Aa-z0-9\s-]/g,'').trim().replace(/[\s-]+/g,'-');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function parseCsv(t){const rows=[];let row=[],c='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch==='"')q=true;
+    else if(ch===','){row.push(c);c=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(c);c='';rows.push(row);row=[]}
+    else c+=ch}
+  if(c||row.length){row.push(c);rows.push(row)}
+  return rows}
+function sectionFromText(v){const n=norm(v);
+  for(const [k,s] of Object.entries(SECTIONS)){if(norm(s.label)===n||k.toLowerCase()===n)return k}
+  for(const [k,s] of Object.entries(SECTIONS)){if(s.tabs.some(x=>norm(x)===n))return k}
+  return null}
+function entriesFromCsv(csv,def){
+  const rows=parseCsv(csv);if(rows.length<2)return[];
+  const header=rows[0].map(norm);
+  const cols={};
+  for(const k in ALIASES){cols[k]=null;for(const a of ALIASES[k]){const i=header.indexOf(norm(a));if(i>=0){cols[k]=i;break}}}
+  const cell=(r,k)=>{const i=cols[k];if(i==null||i>=r.length)return undefined;const v=r[i].trim();return v||undefined};
+  const out=[];
+  rows.slice(1).forEach((r,idx)=>{
+    const title=cell(r,'title');if(!title)return;
+    if(title.includes('(مثال)'))return; // سطر المثال الأصفر
+    const act=cell(r,'active');
+    if(act&&['false','no','لا','0','غير نشط','مخفي'].includes(act.toLowerCase()))return;
+    const st=cell(r,'section');
+    const section=(st&&sectionFromText(st))||def;if(!section)return;
+    const from=cell(r,'from'),to=cell(r,'to'),tf=cell(r,'time_from'),tt=cell(r,'time_to');
+    let route=cell(r,'route');
+    if(!route&&(from||to))route=(from&&to)?('من '+from+' إلى '+to):(from||to);
+    let description=cell(r,'description')||cell(r,'tag')||'';
+    const hours=cell(r,'hours');
+    if(hours)description=description?(description+' • '+hours):('المواعيد: '+hours);
+    if(tf||tt){const times=(tf&&tt)?('من '+tf+' إلى '+tt):(tf||tt);description=description?(description+' • المواعيد: '+times):('المواعيد: '+times)}
+    const featured=String(cell(r,'featured')||'').toLowerCase()==='yes';
+    const orderRaw=parseFloat(cell(r,'order'));
+    const driver=cell(r,'driver');
+    out.push({section,title,description,location:cell(r,'location'),route,driver:driver===title?undefined:driver,fare:cell(r,'fare'),phone:cell(r,'phone'),whatsapp:cell(r,'whatsapp'),image:cell(r,'image'),mapUrl:cell(r,'mapurl'),about:cell(r,'about'),_f:featured,_o:isNaN(orderRaw)?null:orderRaw,_i:idx});
+  });
+  out.sort((a,b)=>{
+    if(a._f!==b._f)return a._f?-1:1;
+    if(a._o!=null&&b._o!=null&&a._o!==b._o)return a._o-b._o;
+    if(a._o!=null&&b._o==null)return -1;
+    if(a._o==null&&b._o!=null)return 1;
+    return a._i-b._i;
+  });
+  out.forEach(e=>{delete e._f;delete e._o;delete e._i});
+  return out}
+function aboutFromCsv(csv){
+  const rows=parseCsv(csv);let city,intro;
+  for(const r of rows){if(r.length<2)continue;
+    const k=norm(r[0]),v=String(r[1]||'').trim();if(!v)continue;
+    if(k===norm('city_name'))city=v;
+    if(k===norm('intro'))intro=v}
+  return{city,intro}}
+async function fetchTab(tab){
+  const url='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:csv&sheet='+encodeURIComponent(tab);
+  try{
+    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),15000);
+    const res=await fetch(url,{signal:ctl.signal});clearTimeout(t);
+    if(!res.ok)return null;
+    const body=await res.text();
+    if(body.trimStart().startsWith('<'))return null;
+    return body}catch(e){return null}}
+async function loadFromSheet(){
+  const loaded=[];
+  for(const [k,s] of Object.entries(SECTIONS)){
+    for(const name of s.tabs){const csv=await fetchTab(name);if(csv==null)continue;loaded.push(...entriesFromCsv(csv,k));break}
+  }
+  if(!loaded.length)return null;
+  for(const name of ABOUT_TABS){
+    const csv=await fetchTab(name);if(csv==null)continue;
+    const a=aboutFromCsv(csv);
+    if(a.city){CITY=a.city;document.title=a.city}
+    if(a.intro){const i=loaded.findIndex(e=>e.section==='places');loaded.splice(i<0?loaded.length:i,0,{section:'places',title:'نبذة عن قريتنا',description:a.intro})}
+    break;
+  }
+  return loaded}
+function matches(e,text){
+  const f=[e.title,e.description,e.location,e.route,e.driver,e.fare,e.phone,e.whatsapp,SECTIONS[e.section].label].filter(Boolean).join(' ');
+  const hay=norm(f);return norm(text).split(/\s+/).every(w=>hay.includes(w))}
+// ====== الحالة ======
+let entries=BUNDLED;
+try{const c=JSON.parse(localStorage.getItem('cg-data')||'null');if(Array.isArray(c)&&c.length)entries=c}catch(e){}
+try{const c=localStorage.getItem('cg-city');if(c){CITY=c;document.title=c}}catch(e){}
+let st={hub:null,section:null,query:'',loading:false,detail:null,installHelp:false,prayers:false};
+const $=document.getElementById('app');
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
+async function shareApp(){const d={title:CITY,text:'دليل '+CITY+' - خدمات القرية في تطبيق واحد',url:APP_LINK};if(navigator.share){try{await navigator.share(d)}catch(_){}}else{try{await navigator.clipboard.writeText(APP_LINK);toast('اتنسخ لينك التطبيق')}catch(_){toast(APP_LINK)}}}
+let extras=null;
+async function loadExtras(){if(extras)return;try{const j=await (await fetch('data/places-extra.json',{cache:'no-cache'})).json();extras=Array.isArray(j)?j:(j.places||[])}catch(_){extras=[]}}
+function withExtras(list){
+  const have=new Set(list.filter(e=>e.section==='places').map(e=>slug(e.title)));
+  const add=(extras||[]).filter(x=>x&&x.title&&!have.has(slug(x.title))).map(x=>({section:'places',title:x.title,description:x.description||'',mapUrl:x.map||'',about:x.about||'',image:x.image||''}));
+  return add.length?list.concat(add):list}
+async function reload(){
+  st.loading=true;render();
+  await loadExtras();
+  await loadHub();
+  const d=await loadFromSheet();
+  if(d){entries=withExtras(d);try{localStorage.setItem('cg-data',JSON.stringify(d));localStorage.setItem('cg-city',CITY)}catch(e){}}
+  else{entries=withExtras(entries);toast('تعذّر تحديث البيانات، بنعرض آخر نسخة محفوظة')}
+  st.loading=false;render()}
+function go(section,push=true){
+  st.hub=section==='hub'?(st.hub||'news'):null;if(section==='hub')section=null;
+  st.section=section;st.query='';st.detail=null;st.prayers=false;
+  if(push)history.pushState({s:section,d:null,h:st.hub},'');
+  render();window.scrollTo(0,0)}
+function openDetail(i){st.detail=i;history.pushState({s:st.section,d:i},'');render();window.scrollTo(0,0)}
+window.addEventListener('popstate',e=>{const s=e.state||{s:null,d:null};st.section=s.s;st.detail=s.d;st.prayers=!!s.p;st.hub=s.h||null;st.query='';render()});
+history.replaceState({s:null,d:null},'');
+// ====== تثبيت التطبيق ======
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;render()});
+window.addEventListener('appinstalled',()=>{deferredPrompt=null;render()});
+function isStandalone(){return(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+// ====== العرض ======
+function card(e){const i=entries.indexOf(e);const S=SECTIONS[e.section];
+  return `<div class="card" data-d="${i}"><div class="ci">${S.icon}</div><div class="tx"><b>${esc(e.title)}</b><small>${esc(e.route||e.location||S.label)}</small></div><div class="ch">‹</div></div>`}
+function infoRow(icon,label,val,ph){return `<div class="info"><span class="i">${icon}</span><div><small>${label}</small><div class="${ph?'ph':''}">${esc(val)}</div></div></div>`}
+function nav(){
+  const sel=st.hub?4:st.section==='rides'||st.section==='tukTuks'?1:st.section==='contacts'?2:st.section==='places'?3:0;
+  const t=[['🏠','الرئيسية',null],['🚌','المواصلات','rides'],['📞','أرقام مهمة','contacts'],['📍','عن قريتنا','places'],['📰','أخبار وعروض','hub']];
+  return `<nav><div class="in">${t.map((x,i)=>`<button class="${i===sel?'on':''}" data-n="${x[2]||''}"><span>${x[0]}</span>${x[1]}</button>`).join('')}</div></nav>`}
+
+// ====== أخبار وعروض ======
+const HUB_TABS={news:['الأخبار','قائمة أخبار القرية','قائمة اخبار القرية','news','News'],offers:['العروض','قائمة عروض القرية','offers','Offers']};
+const HUB_COLS={title:['title','عنوان الخبر','عنوان العرض','العنوان','الخبر','العرض','name'],body:['text','details','body','تفاصيل الخبر','تفاصيل العرض','التفاصيل','النص','الوصف','description'],date:['date','التاريخ','تاريخ'],phone:['phone','الهاتف','رقم'],image:['image','image_url','صورة','الصورة'],active:['active','نشط','فعال']};
+let hub={news:[],offers:[]};
+try{const c=JSON.parse(localStorage.getItem('cg-hub')||'null');if(c&&c.news&&c.offers)hub=c}catch(e){}
+function parseHubDate(v){if(!v)return null;const m=String(v).trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);if(m){let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[2]-1,+m[1]).getTime()}const t=Date.parse(v);return isNaN(t)?null:t}
+function hubFromCsv(csv){
+  const rows=parseCsv(csv);if(rows.length<1)return null;
+  const header=rows[0].map(norm),col={};
+  for(const k in HUB_COLS){col[k]=null;for(const a of HUB_COLS[k]){const i=header.indexOf(norm(a));if(i>=0){col[k]=i;break}}}
+  if(col.title==null)return null;
+  const g=(r,k)=>{const i=col[k];return i==null||i>=r.length?'':String(r[i]).trim()};
+  const out=[];
+  rows.slice(1).forEach((r,i)=>{const title=g(r,'title');if(!title)return;
+    if(['false','no','لا','0','غير نشط','مخفي'].includes(g(r,'active').toLowerCase()))return;
+    const d=g(r,'date');out.push({title,body:g(r,'body'),date:d,ts:parseHubDate(d),phone:g(r,'phone'),image:g(r,'image'),i})});
+  if(out.some(x=>x.ts!=null))out.sort((a,b)=>(b.ts??-1)-(a.ts??-1)||a.i-b.i);
+  return out}
+async function loadHub(){
+  const res={news:null,offers:null};
+  for(const k of ['news','offers']){
+    for(const name of HUB_TABS[k]){const csv=await fetchTab(name);if(csv==null)continue;const l=hubFromCsv(csv);if(l){res[k]=l;break}}}
+  if(res.news||res.offers){hub={news:res.news||hub.news,offers:res.offers||hub.offers};try{localStorage.setItem('cg-hub',JSON.stringify(hub))}catch(e){}}}
+function renderHub(){
+  const k=st.hub,list=hub[k]||[];
+  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>أخبار وعروض</h1><button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
+  if(st.loading)h+='<div class="bar"></div>';
+  h+=`<div class="seg" role="tablist"><button role="tab" aria-selected="${k==='news'}" class="${k==='news'?'on':''}" data-h="news">📰 أخبار القرية</button><button role="tab" aria-selected="${k==='offers'}" class="${k==='offers'?'on':''}" data-h="offers">🏷️ عروض القرية</button></div>`;
+  if(!list.length)h+=`<p class="empty">${k==='news'?'مفيش أخبار دلوقتي.<br>أول ما يتضاف خبر جديد هيظهر هنا.':'مفيش عروض دلوقتي.<br>أول ما يتضاف عرض جديد هيظهر هنا.'}</p>`;
+  h+=list.map(x=>`<article class="nw"><h3>${esc(x.title)}</h3>${x.date?`<small>${esc(x.date)}</small>`:''}${x.image?`<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">`:''}${x.body?`<p>${esc(x.body)}</p>`:''}${x.phone?`<a class="btn f" href="tel:${esc(x.phone.replace(/[^\d+]/g,''))}">📞 ${esc(x.phone)}</a>`:''}</article>`).join('');
+  h+='</main>'+nav();
+  $.innerHTML=h;bind();
+  $.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{st.hub=b.dataset.h;history.replaceState({s:null,d:null,h:st.hub},'');render();window.scrollTo(0,0)});
+}
+function render(){
+  if(st.prayers)return renderPrayers();
+  if(st.hub)return renderHub();
+  if(st.detail!=null&&entries[st.detail]){return renderDetail(entries[st.detail])}
+  const sec=st.section,home=!sec&&!st.query;
+  const results=entries.filter(e=>(!sec||e.section===sec)&&(!st.query||matches(e,st.query)));
+  const routes=entries.filter(e=>e.section==='rides');
+  let h=`<header>${sec?'<button class="ib" id="back" aria-label="رجوع">→</button>':''}<h1>${sec?SECTIONS[sec].label:esc(CITY)}</h1>${sec?'':'<img class="logo" src="assets/logo.jpg" alt="شعار القرية">'}<button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
+  if(st.loading)h+='<div class="bar"></div>';
+  if(home)h+=`<div class="cover"><img src="assets/banner.jpg" alt="صورة ميت عفيف"></div><div class="banner"><div class="t"><small>دليلك في مكان واحد</small><b>قريتنا أقرب إليك</b><p>دوّر على محل، اعرف خط مواصلات، أو وصل لرقم خدمة في قريتنا.</p></div><div class="ic"><img src="assets/logo.jpg" alt="شعار القرية"></div></div>`;
+    if(home&&!isStandalone()){h+=`<button class="install" id="ins">⬇️ تحميل التطبيق</button>`;if(st.installHelp)h+=`<div class="inshelp">${/iphone|ipad|ipod/i.test(navigator.userAgent)?'افتح الموقع في سفاري، دوس زر المشاركة (مربع عليه سهم لأعلى)، وبعدين اختار «إضافة إلى الشاشة الرئيسية».':'من قائمة كروم (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». وبعدها هتلاقي التطبيق على موبايلك زي أي تطبيق.'}</div>`}
+  if(home)h+=`<div class="shareRow"><button class="shareapp" id="sh">📤 مشاركة التطبيق</button><a class="fbbtn" href="https://www.facebook.com/share/1A3P2eHvvK/" target="_blank" rel="noopener" aria-label="صفحة قريتنا ميت عفيف على فيسبوك">${FB_SVG}<span>فيسبوك</span></a></div>`;
+  if(home)h+=prayerCard();
+  h+=`<input class="search" id="q" type="search" placeholder="${sec?'ابحث في '+SECTIONS[sec].label:'ابحث عن محل، خط أو خدمة'}" value="${esc(st.query)}">`;
+  if(home){
+    h+='<h2>الأقسام</h2><div class="grid">'+Object.entries(SECTIONS).map(([k,s])=>`<button class="sec" data-s="${k}"><span class="i" style="background:${s.tint}">${s.icon}</span><b>${s.label}</b><span class="sub">${s.sub}</span></button>`).join('')+'</div>';
+    if(routes.length)h+=`<div class="row" style="margin-top:20px"><h2>خطوط المواصلات</h2><a data-s="rides">عرض الخطوط</a></div>`+routes.map(card).join('');
+    h+=`<div class="row" style="margin-top:20px"><h2>من قريتنا</h2></div><div class="photos"><img class="wide" src="assets/sunset.jpg" alt="غروب الشمس على حقول ميت عفيف"><img src="assets/skyline.jpg" alt="ميت عفيف والمئذنة"><img src="assets/mosque.jpg" alt="صلاة في ساحة الجامع"><img src="assets/road.jpg" alt="الطريق إلى ميت عفيف"><img src="assets/eid.jpg" alt="صلاة العيد في القرية"></div>`;
+  }else{
+    if(sec==='places')h+=`<div class="applink"><span>🔗 لينك التطبيق المختصر</span><b dir="ltr">${APP_LINK}</b><button class="btn o" id="sh2">📤 مشاركة التطبيق</button></div><div class="applink"><span>تابعنا وتواصل معنا</span><a class="fblink" href="https://www.facebook.com/share/1A3P2eHvvK/" target="_blank" rel="noopener">${FB_SVG} قريتنا ميت عفيف</a><a class="walink" href="https://chat.whatsapp.com/KvXH5Jd3zgKDuHu7PAGsho" target="_blank" rel="noopener">${WA_SVG} جروب واتساب قريتنا ميت عفيف</a></div>`;
+    if(sec==='places')h+=aboutBlock();
+    if(!sec)h+='<h2>نتائج البحث</h2>';
+    if(!results.length)h+=`<p class="empty">${st.query?'مفيش نتائج للكلمة دي. جرّب اسم أو منطقة تانية.':'لسه مفيش بيانات متاحة في القسم ده.'}</p>`;
+    h+=results.map(card).join('');
+  }
+  h+='</main>'+nav();
+  const focus=document.activeElement&&document.activeElement.id==='q';
+  $.innerHTML=h;
+  bind();
+  if(focus){const q=document.getElementById('q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+function bind(){
+  $.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>go(b.dataset.s));
+  $.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>go(b.dataset.n||null));
+  $.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>openDetail(+b.dataset.d));
+  const bk=document.getElementById('back');if(bk)bk.onclick=()=>history.back();
+  const rf=document.getElementById('rf');if(rf)rf.onclick=reload;
+  const ins=document.getElementById('ins');if(ins)ins.onclick=async()=>{
+    if(deferredPrompt){try{deferredPrompt.prompt();await deferredPrompt.userChoice}catch(_){}deferredPrompt=null;render()}
+    else{st.installHelp=!st.installHelp;render()}};
+  const sh=document.getElementById('sh');if(sh)sh.onclick=shareApp;
+  const sh2=document.getElementById('sh2');if(sh2)sh2.onclick=shareApp;
+  const prc=document.getElementById('prc');if(prc)prc.onclick=()=>{st.prayers=true;history.pushState({p:1},'');render();window.scrollTo(0,0)};
+  const q=document.getElementById('q');if(q)q.oninput=()=>{st.query=q.value.trim();render()};
+}
+
+function albumHtml(urls,title){
+  return `<div class="alb" dir="ltr"><div class="trk">${urls.map((u,i)=>`<div class="sl"><img src="${esc(u)}" alt="${esc(title)} ${i+1}" loading="${i?'lazy':'eager'}" onerror="this.closest('.sl').remove()"></div>`).join('')}</div>${urls.length>1?`<button class="ar l" aria-label="السابقة">‹</button><button class="ar r" aria-label="التالية">›</button><div class="dots">${urls.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}</div>`}
+function bindAlbum(dh){
+  const trk=dh.querySelector('.trk');if(!trk)return;
+  const dots=()=>dh.querySelectorAll('.dots i');
+  const upd=()=>{const n=trk.children.length,w=trk.clientWidth||1,i=Math.min(n-1,Math.max(0,Math.round(trk.scrollLeft/w)));
+    const d=dots();if(d.length!==n){const box=dh.querySelector('.dots');if(box)box.innerHTML=Array.from({length:n},()=>'<i></i>').join('');if(n<2){dh.querySelectorAll('.ar,.dots').forEach(x=>x.style.display='none')}}
+    dots().forEach((x,k)=>x.classList.toggle('on',k===i));fit(i);return i};
+  const fit=i=>{const sl=trk.children[i];if(sl&&sl.offsetHeight)trk.style.height=sl.offsetHeight+'px'};
+  trk.querySelectorAll('img').forEach(im=>{if(!im.complete)im.addEventListener('load',()=>upd())});
+  trk.addEventListener('scroll',upd,{passive:true});
+  const go=d=>{const n=trk.children.length,i=Math.min(n-1,Math.max(0,upd()+d));trk.scrollTo({left:i*trk.clientWidth,behavior:'smooth'})};
+  const l=dh.querySelector('.ar.l'),r=dh.querySelector('.ar.r');if(l)l.onclick=()=>go(-1);if(r)r.onclick=()=>go(1);
+  setTimeout(upd,100);setTimeout(upd,700)}
+function probeImg(u){return new Promise(res=>{const i=new Image();i.onload=()=>res(true);i.onerror=()=>res(false);i.src=u})}
+async function probePlace(dh,e){
+  const base='img/places/'+slug(e.title),found=[];
+  for(let n=1;n<=6;n++){const u=base+'-'+n+'.jpg';if(await probeImg(u))found.push(u);else break}
+  if(!found.length){const u=base+'.jpg';if(await probeImg(u))found.push(u)}
+  if(!found.length||!dh.isConnected)return;
+  const ph=dh.querySelector('.ov');
+  dh.classList.remove('noimg');
+  const tmp=document.createElement('div');
+  tmp.innerHTML=found.length>1?albumHtml(found,e.title):`<img src="${esc(found[0])}" alt="${esc(e.title)}">`;
+  dh.insertBefore(tmp.firstElementChild,ph);
+  if(found.length>1)bindAlbum(dh)}
+
+let mapJson=null;
+async function setMapBtn(e,fb){
+  let u=(e.mapUrl||'').trim(),ab=(e.about||'').trim();
+  if(!/^https?:\/\//i.test(u)||!ab){
+    try{if(!mapJson)mapJson=await (await fetch('data/places-map.json',{cache:'no-cache'})).json()}catch(_){mapJson={}}
+    let j=mapJson[slug(e.title)];if(typeof j==='string')j={map:j};j=j||{};
+    const xe=(extras||[]).find(x=>x&&slug(x.title||'')===slug(e.title));if(xe)j={map:j.map||xe.map,about:j.about||xe.about};
+    if(!/^https?:\/\//i.test(u))u=String(j.map||'').trim();
+    if(!ab)ab=String(j.about||'').trim();
+  }
+  if(!ab&&fb)ab=fb.split('\n').map(l=>l.replace(/\t+/g,' ').trim()).filter(Boolean).join('\n');
+  const b=document.getElementById('mapbtn');
+  if(b&&/^https?:\/\//i.test(u)){b.href=u;b.style.display=''}
+  const a=document.getElementById('aboutbox');
+  if(a&&ab){a.querySelector('p').textContent=ab;a.style.display=''}}
+function renderDetail(e){
+  const S=SECTIONS[e.section];
+  const wa=e.whatsapp?e.whatsapp.replace(/[^\d]/g,''):'';
+  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${S.label}</h1></header><main>`;
+  const urls=String(e.image||'').split(/[\n|,]+/).map(x=>x.trim()).filter(Boolean);
+  const isPlace=e.section==='places';
+  const full=String(e.description||'').trim();
+  const isLong=isPlace&&(full.length>120||full.includes('\n'));
+  let strip=full;
+  if(isLong){const m=full.split(/[.!؟?\n]/)[0].trim();strip=m.length>110?m.slice(0,110).replace(/\s+\S*$/,'')+'…':m}
+  const cap=`<div class="cap"><h3>${esc(e.title)}</h3>${strip?`<p>${esc(strip)}</p>`:''}</div>`;
+  const one=img=>`<img src="${esc(img)}" alt="${esc(e.title)}" loading="lazy" onerror="this.closest('.dhero').classList.add('noimg');this.remove()">`;
+  if(isPlace&&urls.length>1){
+    h+=`<div class="dhero" id="dh" style="background:${S.tint}">${albumHtml(urls,e.title)}<div class="ov"></div><div class="ph">${S.icon}</div>${cap}</div>`;
+  }else if(isPlace&&!urls.length){
+    h+=`<div class="dhero noimg" id="dh" style="background:${S.tint}"><div class="ov"></div><div class="ph">${S.icon}</div>${cap}</div>`;
+  }else{
+    const img=urls[0]||('img/'+e.section+'/'+slug(e.title)+'.jpg');
+    h+=`<div class="dhero" style="background:${S.tint}">${one(img)}<div class="ov"></div><div class="ph">${S.icon}</div>${cap}</div>`;
+  }
+  if(isPlace)h+=`<a class="btn f" id="mapbtn" href="#" target="_blank" rel="noopener" style="display:none">🗺️ افتح على الخريطة</a>`;
+  if(isPlace)h+=`<section class="about" id="aboutbox" style="display:none"><h2>عن المكان</h2><p></p></section>`;
+  if(e.location)h+=infoRow('📍','المكان',e.location);
+  if(e.driver)h+=infoRow('👤','السائق',e.driver);
+  if(e.route)h+=infoRow('🛣️','خط السير',e.route);
+  if(e.fare)h+=infoRow('💰','الأجرة',e.fare);
+  if(e.section!=='places'||e.phone)h+=infoRow('📞','رقم التواصل',e.phone||'هيتضاف بعد التحقق',!!e.phone);
+  if(e.phone)h+=`<a class="btn f" href="tel:${esc(e.phone.replace(/[^\d+]/g,''))}">📞 اتصل الآن</a><button class="btn o" id="cp">⧉ نسخ الرقم</button>`;
+  if(wa)h+=`<a class="btn o" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 تواصل عبر واتساب</a>`;
+  h+='</main>';$.innerHTML=h;
+  document.getElementById('back').onclick=()=>history.back();
+  if(isPlace)setMapBtn(e,isLong?full:'');
+  if(isPlace){const dh=document.getElementById('dh');if(dh){if(urls.length>1)bindAlbum(dh);else if(!urls.length)probePlace(dh,e)}}
+  const cp=document.getElementById('cp');
+  if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(e.phone)}catch(_){const t=document.createElement('textarea');t.value=e.phone;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast('تم نسخ الرقم')}}
+render();reload();
+let waitingSW=null,reloading=false;
+function showUpdateBanner(){if(document.getElementById('updb'))return;const d=document.createElement('button');d.id='updb';d.textContent='فيه تحديث جديد، اضغط للتحديث';d.onclick=()=>{if(waitingSW)waitingSW.postMessage('skipWaiting')};document.body.appendChild(d)}
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{
+    reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){waitingSW=w;showUpdateBanner()}})});
+  }).catch(()=>{})});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload()});
+}
