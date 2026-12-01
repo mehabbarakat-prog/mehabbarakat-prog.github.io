@@ -201,7 +201,7 @@ function matches(e,text){
 let entries=BUNDLED;
 try{const c=JSON.parse(localStorage.getItem('cg-data')||'null');if(Array.isArray(c)&&c.length)entries=c}catch(e){}
 try{const c=localStorage.getItem('cg-city');if(c){CITY=c;document.title=c}}catch(e){}
-let st={hub:null,nd:null,section:null,query:'',loading:false,detail:null,installHelp:false,prayers:false};
+let st={shopTab:'all',hub:null,nd:null,section:null,query:'',loading:false,detail:null,installHelp:false,prayers:false};
 const $=document.getElementById('app');
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
 async function shareApp(){const d={title:CITY,text:'دليل '+CITY+' - خدمات القرية في تطبيق واحد',url:APP_LINK};if(navigator.share){try{await navigator.share(d)}catch(_){}}else{try{await navigator.clipboard.writeText(APP_LINK);toast('اتنسخ لينك التطبيق')}catch(_){toast(APP_LINK)}}}
@@ -221,7 +221,7 @@ async function reload(){
   st.loading=false;render()}
 function go(section,push=true){
   st.hub=section==='hub'?(st.hub||'news'):null;if(section==='hub')section=null;st.nd=null;
-  st.section=section;st.query='';st.detail=null;st.prayers=false;
+  st.section=section;st.shopTab='all';st.query='';st.detail=null;st.prayers=false;
   if(push)history.pushState({s:section,d:null,h:st.hub},'');
   render();window.scrollTo(0,0)}
 function openDetail(i){st.detail=i;history.pushState({s:st.section,d:i},'');render();window.scrollTo(0,0)}
@@ -303,7 +303,8 @@ function render(){
   if(st.hub)return renderHub();
   if(st.detail!=null&&entries[st.detail]){return renderDetail(entries[st.detail])}
   const sec=st.section,home=!sec&&!st.query;
-  const results=entries.filter(e=>(!sec||e.section===sec)&&(!st.query||matches(e,st.query)));
+  const isPh=e=>norm((e.title||'')+' '+(e.description||'')).includes('صيدل');
+  const results=entries.filter(e=>(!sec||e.section===sec)&&(!st.query||matches(e,st.query))&&!(sec==='shops'&&st.shopTab==='pharm'&&!isPh(e)));
   const routes=entries.filter(e=>e.section==='rides');
   let h=`<header>${sec?'<button class="ib" id="back" aria-label="رجوع">→</button>':''}<h1>${sec?SECTIONS[sec].label:esc(CITY)}</h1>${sec?'':'<img class="logo" src="assets/logo.jpg" alt="شعار القرية">'}<button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
   if(st.loading)h+='<div class="bar"></div>';
@@ -312,6 +313,7 @@ function render(){
   if(home)h+=`<div class="shareRow"><button class="shareapp" id="sh">📤 مشاركة التطبيق</button><a class="fbbtn" href="https://www.facebook.com/share/1A3P2eHvvK/" target="_blank" rel="noopener" aria-label="صفحة قريتنا ميت عفيف على فيسبوك">${FB_SVG}<span>فيسبوك</span></a></div>`;
   if(home)h+=prayerCard();
   h+=`<input class="search" id="q" type="search" placeholder="${sec?'ابحث في '+SECTIONS[sec].label:'ابحث عن محل، خط أو خدمة'}" value="${esc(st.query)}">`;
+  if(sec==='shops')h+=`<div class="seg" style="margin-top:12px"><button data-sh="all" class="${st.shopTab==='pharm'?'':'on'}">المحلات</button><button data-sh="pharm" class="${st.shopTab==='pharm'?'on':''}">الصيدليات</button></div>`;
   if(home){
     const TILE_ORDER=['shops','trades','tukTuks','rides','contacts','hub','services','places'];
     const tiles={...SECTIONS,hub:{label:'أخبار وعروض',sub:'آخر الأخبار والعروض',icon:'📰',tint:'#F4E3C8'}};
@@ -323,7 +325,7 @@ function render(){
     if(sec==='places')h+=`<div class="applink"><span>🔗 لينك التطبيق المختصر</span><b dir="ltr">${APP_LINK}</b><button class="btn o" id="sh2">📤 مشاركة التطبيق</button></div><div class="applink"><span>تابعنا وتواصل معنا</span><a class="fblink" href="https://www.facebook.com/share/1A3P2eHvvK/" target="_blank" rel="noopener">${FB_SVG} قريتنا ميت عفيف</a><a class="walink" href="https://chat.whatsapp.com/KvXH5Jd3zgKDuHu7PAGsho" target="_blank" rel="noopener">${WA_SVG} جروب واتساب قريتنا ميت عفيف</a></div>`;
     if(sec==='places')h+=aboutBlock();
     if(!sec)h+='<h2>نتائج البحث</h2>';
-    if(!results.length)h+=`<p class="empty">${st.query?'مفيش نتائج للكلمة دي. جرّب اسم أو منطقة تانية.':(sec==='trades'?'لسه مفيش أصحاب مهن مضافين.<br>أول ما يتضاف أسطى هيظهر هنا.':'لسه مفيش بيانات متاحة في القسم ده.')}</p>`;
+    if(!results.length)h+=`<p class="empty">${st.query?'مفيش نتائج للكلمة دي. جرّب اسم أو منطقة تانية.':(sec==='shops'&&st.shopTab==='pharm'?'لسه مفيش صيدليات مضافة.<br>أول ما تتضاف صيدلية هتظهر هنا.':sec==='trades'?'لسه مفيش أصحاب مهن مضافين.<br>أول ما يتضاف أسطى هيظهر هنا.':'لسه مفيش بيانات متاحة في القسم ده.')}</p>`;
     h+=results.map(card).join('');
   }
   h+='</main>'+nav();
@@ -332,6 +334,7 @@ function render(){
   bind();startNewsBar();
   if(focus){const q=document.getElementById('q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 function bind(){
+  $.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{st.shopTab=b.dataset.sh;render()});
   $.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>go(b.dataset.s));
   $.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>go(b.dataset.n||null));
   $.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>openDetail(+b.dataset.d));
