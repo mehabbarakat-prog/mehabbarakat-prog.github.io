@@ -428,7 +428,7 @@ function renderDetail(e){
   if(!e.drivers&&e.driver)h+=infoRow('👤','السائق',e.driver);
   if(e.route)h+=infoRow('🛣️','خط السير',e.route);
   if(e.fare)h+=infoRow('💰','الأجرة',e.fare);
-  if(e.drivers){h+=`<h2 class="drh">السواقين</h2>`;e.drivers.forEach(d=>{h+=`<div class="drv"><div class="dn">👤 ${esc(d.name||'سواق')}</div>${[d.phone,d.phone2].filter(Boolean).map((p,k)=>`<a class="btn ${k?'o':'f'}" href="${esc(telHref(p))}" style="margin-bottom:8px">📞 اتصل${d.name&&!k?' بـ '+esc(d.name):''}&nbsp;<span dir=ltr>${esc(p)}</span></a>`).join('')||`<div class="ph">رقمه هيتضاف بعد التحقق</div>`}</div>`})}
+  if(e.drivers){h+=`<h2 class="drh">السواقين</h2>`;e.drivers.forEach(d=>{h+=`<div class="drv"><div class="dn">👤 ${esc(d.name||'سواق')}</div>${[d.phone,d.phone2].filter(Boolean).map((p,k)=>`<a class="btn ${k?'o':'f'}" href="${esc(telHref(p))}" style="margin-bottom:8px">📞 اتصل&nbsp;<span dir=ltr>${esc(p)}</span></a>`).join('')||`<div class="ph">رقمه هيتضاف بعد التحقق</div>`}</div>`})}
   if(!e.drivers&&(e.section!=='places'||e.phone))h+=infoRow('📞','رقم التواصل',e.phone||'هيتضاف بعد التحقق',!!e.phone);
   if(!e.drivers&&e.phone)h+=`<a class="btn f" href="${esc(telHref(e.phone))}">📞 اتصل الآن</a><button class="btn o" id="cp">⧉ نسخ الرقم</button>`;
   if(wa)h+=`<a class="btn o" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 تواصل عبر واتساب</a>`;
