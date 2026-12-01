@@ -404,7 +404,7 @@ async function setMapBtn(e,fb){
   if(a&&ab){a.querySelector('p').textContent=ab;a.style.display=''}}
 function renderDetail(e){
   const S=SECTIONS[e.section];
-  const wa=e.whatsapp?e.whatsapp.replace(/[^\d]/g,''):'';
+  let wa=e.whatsapp?e.whatsapp.replace(/[^\d]/g,''):'';if(/^0?1[0125]\d{8}$/.test(wa))wa='20'+wa.replace(/^0/,'');
   let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${S.label}</h1></header><main>`;
   const urls=String(e.image||'').split(/[\n|,]+/).map(x=>x.trim()).filter(Boolean);
   const isPlace=e.section==='places';
