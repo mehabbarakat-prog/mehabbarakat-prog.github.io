@@ -240,7 +240,7 @@ function nav(){
 
 // ====== أخبار وعروض ======
 const HUB_TABS={news:['الأخبار','قائمة أخبار القرية','قائمة اخبار القرية','news','News'],offers:['العروض','قائمة عروض القرية','offers','Offers']};
-const HUB_COLS={title:['title','عنوان الخبر','عنوان العرض','العنوان','الخبر','العرض','name'],body:['text','details','body','تفاصيل الخبر','تفاصيل العرض','التفاصيل','النص','الوصف','description'],date:['date','التاريخ','تاريخ'],phone:['phone','الهاتف','رقم'],image:['image','image_url','صورة','الصورة'],active:['active','نشط','فعال']};
+const HUB_COLS={title:['title','عنوان الخبر','عنوان العرض','العنوان','الخبر','العرض','name'],body:['text','details','body','تفاصيل الخبر','تفاصيل العرض','التفاصيل','النص','الوصف','description'],date:['date','التاريخ','تاريخ'],phone:['phone','الهاتف','رقم'],image:['image','image_url','صورة','الصورة','الصور','صور','images'],active:['active','نشط','فعال']};
 let hub={news:[],offers:[]};
 try{const c=JSON.parse(localStorage.getItem('cg-hub')||'null');if(c&&c.news&&c.offers)hub=c}catch(e){}
 function parseHubDate(v){if(!v)return null;const m=String(v).trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);if(m){let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[2]-1,+m[1]).getTime()}const t=Date.parse(v);return isNaN(t)?null:t}
@@ -253,7 +253,7 @@ function hubFromCsv(csv){
   const out=[];
   rows.slice(1).forEach((r,i)=>{const title=g(r,'title');if(!title)return;
     if(['false','no','لا','0','غير نشط','مخفي'].includes(g(r,'active').toLowerCase()))return;
-    const d=g(r,'date');out.push({title,body:g(r,'body'),date:d,ts:parseHubDate(d),phone:g(r,'phone'),image:g(r,'image'),i})});
+    const d=g(r,'date');out.push({title,body:g(r,'body'),date:d,ts:parseHubDate(d),phone:g(r,'phone'),image:g(r,'image').split(/[\n|,]+/)[0].trim(),i})});
   if(out.some(x=>x.ts!=null))out.sort((a,b)=>(b.ts??-1)-(a.ts??-1)||a.i-b.i);
   return out}
 async function loadHub(){
