@@ -202,11 +202,18 @@ let st={section:null,query:'',loading:false,detail:null,installHelp:false,prayer
 const $=document.getElementById('app');
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
 async function shareApp(){const d={title:CITY,text:'دليل '+CITY+' - خدمات القرية في تطبيق واحد',url:APP_LINK};if(navigator.share){try{await navigator.share(d)}catch(_){}}else{try{await navigator.clipboard.writeText(APP_LINK);toast('اتنسخ لينك التطبيق')}catch(_){toast(APP_LINK)}}}
+let extras=null;
+async function loadExtras(){if(extras)return;try{const j=await (await fetch('data/places-extra.json',{cache:'no-cache'})).json();extras=Array.isArray(j)?j:(j.places||[])}catch(_){extras=[]}}
+function withExtras(list){
+  const have=new Set(list.filter(e=>e.section==='places').map(e=>slug(e.title)));
+  const add=(extras||[]).filter(x=>x&&x.title&&!have.has(slug(x.title))).map(x=>({section:'places',title:x.title,description:x.description||'',mapUrl:x.map||'',about:x.about||'',image:x.image||''}));
+  return add.length?list.concat(add):list}
 async function reload(){
   st.loading=true;render();
+  await loadExtras();
   const d=await loadFromSheet();
-  if(d){entries=d;try{localStorage.setItem('cg-data',JSON.stringify(d));localStorage.setItem('cg-city',CITY)}catch(e){}}
-  else toast('تعذّر تحديث البيانات، بنعرض آخر نسخة محفوظة');
+  if(d){entries=withExtras(d);try{localStorage.setItem('cg-data',JSON.stringify(d));localStorage.setItem('cg-city',CITY)}catch(e){}}
+  else{entries=withExtras(entries);toast('تعذّر تحديث البيانات، بنعرض آخر نسخة محفوظة')}
   st.loading=false;render()}
 function go(section,push=true){
   st.section=section;st.query='';st.detail=null;st.prayers=false;
@@ -305,6 +312,7 @@ async function setMapBtn(e){
   if(!/^https?:\/\//i.test(u)||!ab){
     try{if(!mapJson)mapJson=await (await fetch('data/places-map.json',{cache:'no-cache'})).json()}catch(_){mapJson={}}
     let j=mapJson[slug(e.title)];if(typeof j==='string')j={map:j};j=j||{};
+    const xe=(extras||[]).find(x=>x&&slug(x.title||'')===slug(e.title));if(xe)j={map:j.map||xe.map,about:j.about||xe.about};
     if(!/^https?:\/\//i.test(u))u=String(j.map||'').trim();
     if(!ab)ab=String(j.about||'').trim();
   }
