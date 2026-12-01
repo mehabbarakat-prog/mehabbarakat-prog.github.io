@@ -171,15 +171,16 @@ function aboutFromCsv(csv){
     if(k===norm('city_name'))city=v;
     if(k===norm('intro'))intro=v}
   return{city,intro}}
+let FAILS=0;
 async function fetchTab(tab){
   const url='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:csv&sheet='+encodeURIComponent(tab);
   try{
     const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),15000);
-    const res=await fetch(url,{signal:ctl.signal});clearTimeout(t);
-    if(!res.ok)return null;
+    const res=await fetch(url,{signal:ctl.signal,cache:'no-store'});clearTimeout(t);
+    if(!res.ok){FAILS++;return null}
     const body=await res.text();
-    if(body.trimStart().startsWith('<'))return null;
-    return body}catch(e){return null}}
+    if(body.trimStart().startsWith('<')){FAILS++;return null}
+    return body}catch(e){FAILS++;return null}}
 async function loadFromSheet(){
   const loaded=[];
   for(const [k,s] of Object.entries(SECTIONS)){
@@ -426,7 +427,35 @@ function renderDetail(e){
   if(isPlace){const dh=document.getElementById('dh');if(dh){if(urls.length>1)bindAlbum(dh);else if(!urls.length)probePlace(dh,e)}}
   const cp=document.getElementById('cp');
   if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(e.phone)}catch(_){const t=document.createElement('textarea');t.value=e.phone;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast('تم نسخ الرقم')}}
-render();reload();
+// ====== تحديث تلقائي كل 10 ثواني (والصفحة ظاهرة) ======
+let pollDelay=10000,pollBusy=false,pollT=null,lastTouch=Date.now();
+['touchstart','click','keydown','scroll','mousemove'].forEach(ev=>window.addEventListener(ev,()=>{lastTouch=Date.now()},{passive:true}));
+function schedulePoll(d){clearTimeout(pollT);pollT=setTimeout(pollTick,d)}
+async function pollTick(){
+  if(document.hidden||st.loading||pollBusy||Date.now()-lastTouch>30*60000){schedulePoll(pollDelay);return}
+  pollBusy=true;
+  try{
+    const f0=FAILS,hubBefore=JSON.stringify(hub);
+    await loadHub();
+    const d=await loadFromSheet();
+    const ok=d&&FAILS===f0;
+    const hubChanged=JSON.stringify(hub)!==hubBefore;
+    let dataChanged=false;
+    if(ok){
+      const next=withExtras(d);
+      dataChanged=JSON.stringify(next)!==JSON.stringify(entries);
+      if(dataChanged){
+        const cur=st.detail!=null?entries[st.detail]:null;
+        entries=next;try{localStorage.setItem('cg-data',JSON.stringify(d));localStorage.setItem('cg-city',CITY)}catch(e){}
+        if(st.detail!=null){const i=cur?entries.findIndex(e=>e.section===cur.section&&e.title===cur.title):-1;st.detail=i>=0?i:null;try{history.replaceState({s:st.section,d:st.detail},'')}catch(e){}}
+      }
+      pollDelay=10000;
+    }else pollDelay=Math.min(pollDelay*2,120000);
+    if((dataChanged||hubChanged)&&!st.prayers&&!st.nd){const y=window.scrollY;render();window.scrollTo(0,y)}
+  }catch(e){pollDelay=Math.min(pollDelay*2,120000)}
+  pollBusy=false;schedulePoll(pollDelay)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastTouch=Date.now();schedulePoll(1500)}});
+render();reload();schedulePoll(10000);
 let waitingSW=null,reloading=false;
 function showUpdateBanner(){if(document.getElementById('updb'))return;const d=document.createElement('button');d.id='updb';d.textContent='فيه تحديث جديد، اضغط للتحديث';d.onclick=()=>{if(waitingSW)waitingSW.postMessage('skipWaiting')};document.body.appendChild(d)}
 if('serviceWorker' in navigator){
