@@ -110,3 +110,13 @@ nav button.on span{background:linear-gradient(135deg,var(--navy2),var(--navy))}
 .dhero.noimg .ph{display:flex}
 .dhero.noimg .cap h3{color:var(--navy)}
 .dhero.noimg .cap p{color:#4A5A6E}
+/* v12: full photo, no crop, no overlay; name + hours below */
+.dhero{display:block;min-height:0;background:#fff}
+.dhero img{position:static;inset:auto;display:block;width:100%;height:auto;max-height:75vh;object-fit:contain;background:#EFEBDD}
+.dhero .ov{display:none}
+.dhero .ph{display:none;position:static;height:130px;align-items:center;justify-content:center;font-size:54px}
+.dhero.noimg .ph{display:flex}
+.dhero .cap{padding:14px 16px 16px;background:#fff}
+.dhero .cap h3,.dhero.noimg .cap h3{color:var(--navy);font-size:21px}
+.dhero .cap p,.dhero.noimg .cap p{color:#4A5A6E;-webkit-line-clamp:unset;display:block;overflow:visible}
+.dhero.noimg{background:inherit}
