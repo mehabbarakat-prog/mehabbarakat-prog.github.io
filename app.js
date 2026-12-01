@@ -173,7 +173,7 @@ function aboutFromCsv(csv){
   return{city,intro}}
 let FAILS=0;
 async function fetchTab(tab){
-  const url='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:csv&sheet='+encodeURIComponent(tab);
+  const url='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:csv&headers=1&sheet='+encodeURIComponent(tab);
   try{
     const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),15000);
     const res=await fetch(url,{signal:ctl.signal,cache:'no-store'});clearTimeout(t);
