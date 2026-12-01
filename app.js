@@ -104,6 +104,7 @@ const ALIASES={
   hours:['hours','المواعيد','ساعات العمل'],
   featured:['featured','مميز'],
   order:['order','الترتيب'],
+  about:['about','description_long','long_description','about_long','نبذة عن المكان','عن المكان','وصف طويل','الوصف الطويل'],
   mapurl:['map_url','map','maps','location_url','خريطة','الخريطة','لوكيشن','رابط الخريطة'],
   image:['image','image_url','photo','img','صورة','الصورة','صوره','لوجو','logo'],
   section:['section','القسم']
@@ -149,7 +150,7 @@ function entriesFromCsv(csv,def){
     const featured=String(cell(r,'featured')||'').toLowerCase()==='yes';
     const orderRaw=parseFloat(cell(r,'order'));
     const driver=cell(r,'driver');
-    out.push({section,title,description,location:cell(r,'location'),route,driver:driver===title?undefined:driver,fare:cell(r,'fare'),phone:cell(r,'phone'),whatsapp:cell(r,'whatsapp'),image:cell(r,'image'),mapUrl:cell(r,'mapurl'),_f:featured,_o:isNaN(orderRaw)?null:orderRaw,_i:idx});
+    out.push({section,title,description,location:cell(r,'location'),route,driver:driver===title?undefined:driver,fare:cell(r,'fare'),phone:cell(r,'phone'),whatsapp:cell(r,'whatsapp'),image:cell(r,'image'),mapUrl:cell(r,'mapurl'),about:cell(r,'about'),_f:featured,_o:isNaN(orderRaw)?null:orderRaw,_i:idx});
   });
   out.sort((a,b)=>{
     if(a._f!==b._f)return a._f?-1:1;
@@ -300,13 +301,17 @@ async function probePlace(dh,e){
 
 let mapJson=null;
 async function setMapBtn(e){
-  let u=(e.mapUrl||'').trim();
-  if(!/^https?:\/\//i.test(u)){
+  let u=(e.mapUrl||'').trim(),ab=(e.about||'').trim();
+  if(!/^https?:\/\//i.test(u)||!ab){
     try{if(!mapJson)mapJson=await (await fetch('data/places-map.json',{cache:'no-cache'})).json()}catch(_){mapJson={}}
-    u=String(mapJson[slug(e.title)]||'').trim();
+    let j=mapJson[slug(e.title)];if(typeof j==='string')j={map:j};j=j||{};
+    if(!/^https?:\/\//i.test(u))u=String(j.map||'').trim();
+    if(!ab)ab=String(j.about||'').trim();
   }
   const b=document.getElementById('mapbtn');
-  if(b&&/^https?:\/\//i.test(u)){b.href=u;b.style.display=''}}
+  if(b&&/^https?:\/\//i.test(u)){b.href=u;b.style.display=''}
+  const a=document.getElementById('aboutbox');
+  if(a&&ab){a.querySelector('p').textContent=ab;a.style.display=''}}
 function renderDetail(e){
   const S=SECTIONS[e.section];
   const wa=e.whatsapp?e.whatsapp.replace(/[^\d]/g,''):'';
@@ -324,6 +329,7 @@ function renderDetail(e){
     h+=`<div class="dhero" style="background:${S.tint}">${one(img)}<div class="ov"></div><div class="ph">${S.icon}</div>${cap}</div>`;
   }
   if(isPlace)h+=`<a class="btn f" id="mapbtn" href="#" target="_blank" rel="noopener" style="display:none">🗺️ افتح على الخريطة</a>`;
+  if(isPlace)h+=`<section class="about" id="aboutbox" style="display:none"><h2>عن المكان</h2><p></p></section>`;
   if(e.location)h+=infoRow('📍','المكان',e.location);
   if(e.driver)h+=infoRow('👤','السائق',e.driver);
   if(e.route)h+=infoRow('🛣️','خط السير',e.route);

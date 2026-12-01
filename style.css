@@ -139,3 +139,7 @@ nav button.on span{background:linear-gradient(135deg,var(--navy2),var(--navy))}
 .alb .trk{align-items:flex-start;transition:height .2s}
 .alb .sl{align-items:flex-start;align-self:flex-start}
 .dhero .alb .sl img{display:block}
+
+.about{margin:18px 4px 8px;text-align:right}
+.about h2{font-size:17px;margin:0 0 8px;color:var(--navy)}
+.about p{margin:0;font-size:16px;line-height:2;color:#2B3A4D;white-space:pre-line;text-align:right}
