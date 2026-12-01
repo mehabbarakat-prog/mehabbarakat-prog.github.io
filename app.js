@@ -163,7 +163,17 @@ function entriesFromCsv(csv,def){
     return a._i-b._i;
   });
   out.forEach(e=>{delete e._f;delete e._o;delete e._i});
-  return out}
+  // تجميع سواقين نفس الخط (كل صف = سواق، واسم الخط يتكرر)
+  const grouped=[],byLine={};
+  out.forEach(e=>{
+    if(e.section!=='rides'){grouped.push(e);return}
+    const k=norm(e.title),d=(e.driver||e.phone)?{name:e.driver,phone:e.phone}:null;
+    const g=byLine[k];
+    if(!g){const n=Object.assign({},e,{drivers:d?[d]:[]});byLine[k]=n;grouped.push(n);return}
+    ['description','route','fare','location','image','mapUrl','about'].forEach(f=>{if(!g[f]&&e[f])g[f]=e[f]});
+    if(d)g.drivers.push(d)});
+  grouped.forEach(e=>{if(e.drivers&&e.drivers.length===1){e.driver=e.drivers[0].name;e.phone=e.drivers[0].phone;delete e.drivers}else if(e.drivers){delete e.driver;delete e.phone;if(!e.drivers.length)delete e.drivers}});
+  return grouped}
 function aboutFromCsv(csv){
   const rows=parseCsv(csv);let city,intro;
   for(const r of rows){if(r.length<2)continue;
@@ -196,7 +206,7 @@ async function loadFromSheet(){
   }
   return loaded}
 function matches(e,text){
-  const f=[e.title,e.description,e.location,e.route,e.driver,e.fare,e.phone,e.whatsapp,SECTIONS[e.section].label].filter(Boolean).join(' ');
+  const f=[e.title,e.description,e.location,e.route,e.driver,e.fare,e.phone,e.whatsapp,...(e.drivers||[]).map(d=>(d.name||'')+' '+(d.phone||'')),SECTIONS[e.section].label].filter(Boolean).join(' ');
   const hay=norm(f);return norm(text).split(/\s+/).every(w=>hay.includes(w))}
 // ====== الحالة ======
 let entries=BUNDLED;
@@ -414,11 +424,12 @@ function renderDetail(e){
   if(isPlace)h+=`<a class="btn f" id="mapbtn" href="#" target="_blank" rel="noopener" style="display:none">🗺️ افتح على الخريطة</a>`;
   if(isPlace)h+=`<section class="about" id="aboutbox" style="display:none"><h2>عن المكان</h2><p></p></section>`;
   if(e.location)h+=infoRow('📍',e.section==='trades'?'الورشة':'المكان',e.location);
-  if(e.driver)h+=infoRow('👤','السائق',e.driver);
+  if(!e.drivers&&e.driver)h+=infoRow('👤','السائق',e.driver);
   if(e.route)h+=infoRow('🛣️','خط السير',e.route);
   if(e.fare)h+=infoRow('💰','الأجرة',e.fare);
-  if(e.section!=='places'||e.phone)h+=infoRow('📞','رقم التواصل',e.phone||'هيتضاف بعد التحقق',!!e.phone);
-  if(e.phone)h+=`<a class="btn f" href="${esc(telHref(e.phone))}">📞 اتصل الآن</a><button class="btn o" id="cp">⧉ نسخ الرقم</button>`;
+  if(e.drivers){h+=`<h2 class="drh">السواقين</h2>`;e.drivers.forEach(d=>{h+=`<div class="drv"><div class="dn">👤 ${esc(d.name||'سواق')}</div>${d.phone?`<a class="btn f" href="${esc(telHref(d.phone))}">📞 اتصل${d.name?' بـ '+esc(d.name):''}</a>`:`<div class="ph">رقمه هيتضاف بعد التحقق</div>`}</div>`})}
+  if(!e.drivers&&(e.section!=='places'||e.phone))h+=infoRow('📞','رقم التواصل',e.phone||'هيتضاف بعد التحقق',!!e.phone);
+  if(!e.drivers&&e.phone)h+=`<a class="btn f" href="${esc(telHref(e.phone))}">📞 اتصل الآن</a><button class="btn o" id="cp">⧉ نسخ الرقم</button>`;
   if(wa)h+=`<a class="btn o" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 تواصل عبر واتساب</a>`;
   h+='</main>';$.innerHTML=h;
   document.getElementById('back').onclick=()=>history.back();
