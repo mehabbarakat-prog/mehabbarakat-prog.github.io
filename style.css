@@ -120,3 +120,7 @@ nav button.on span{background:linear-gradient(135deg,var(--navy2),var(--navy))}
 .dhero .cap h3,.dhero.noimg .cap h3{color:var(--navy);font-size:21px}
 .dhero .cap p,.dhero.noimg .cap p{color:#4A5A6E;-webkit-line-clamp:unset;display:block;overflow:visible}
 .dhero.noimg{background:inherit}
+/* v13: navy name/hours strip attached below the full photo */
+.dhero:not(.noimg) .cap{background:linear-gradient(135deg,var(--navy2),var(--navy))}
+.dhero:not(.noimg) .cap h3{color:#fff}
+.dhero:not(.noimg) .cap p{color:rgba(255,255,255,.92)}
