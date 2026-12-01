@@ -313,7 +313,9 @@ function render(){
   if(home)h+=prayerCard();
   h+=`<input class="search" id="q" type="search" placeholder="${sec?'ابحث في '+SECTIONS[sec].label:'ابحث عن محل، خط أو خدمة'}" value="${esc(st.query)}">`;
   if(home){
-    h+='<h2>الأقسام</h2><div class="grid">'+Object.entries(SECTIONS).map(([k,s])=>`<button class="sec" data-s="${k}"><span class="i" style="background:${s.tint}">${s.icon}</span><b>${s.label}</b><span class="sub">${s.sub}</span></button>`).join('')+`<button class="sec" data-s="hub"><span class="i" style="background:#F4E3C8">📰</span><b>أخبار وعروض</b><span class="sub">آخر الأخبار والعروض</span></button></div>`;
+    const TILE_ORDER=['shops','trades','tukTuks','rides','contacts','hub','services','places'];
+    const tiles={...SECTIONS,hub:{label:'أخبار وعروض',sub:'آخر الأخبار والعروض',icon:'📰',tint:'#F4E3C8'}};
+    h+='<h2>الأقسام</h2><div class="grid">'+TILE_ORDER.map(k=>{const s=tiles[k];return `<button class="sec" data-s="${k}"><span class="i" style="background:${s.tint}">${s.icon}</span><b>${s.label}</b><span class="sub">${s.sub}</span></button>`}).join('')+'</div>';
     h+=newsBarHtml();
     if(routes.length)h+=`<div class="row" style="margin-top:20px"><h2>خطوط المواصلات</h2><a data-s="rides">عرض الخطوط</a></div>`+routes.map(card).join('');
     h+=`<div class="row" style="margin-top:20px"><h2>من قريتنا</h2></div><div class="photos"><img class="wide" src="assets/sunset.jpg" alt="غروب الشمس على حقول ميت عفيف"><img src="assets/skyline.jpg" alt="ميت عفيف والمئذنة"><img src="assets/mosque.jpg" alt="صلاة في ساحة الجامع"><img src="assets/road.jpg" alt="الطريق إلى ميت عفيف"><img src="assets/eid.jpg" alt="صلاة العيد في القرية"></div>`;
