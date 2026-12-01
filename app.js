@@ -320,7 +320,6 @@ function render(){
     const tiles={...SECTIONS,hub:{label:'أخبار وعروض',sub:'آخر الأخبار والعروض',icon:'📰',tint:'#F4E3C8'}};
     h+='<h2>الأقسام</h2><div class="grid">'+TILE_ORDER.map(k=>{const s=tiles[k];return `<button class="sec" data-s="${k}"><span class="i" style="background:${s.tint}">${s.icon}</span><b>${s.label}</b><span class="sub">${s.sub}</span></button>`}).join('')+'</div>';
     h+=newsBarHtml();
-    if(routes.length)h+=`<div class="row" style="margin-top:20px"><h2>خطوط المواصلات</h2><a data-s="rides">عرض الخطوط</a></div>`+routes.map(card).join('');
     h+=`<div class="row" style="margin-top:20px"><h2>من قريتنا</h2></div><div class="photos"><img class="wide" src="assets/sunset.jpg" alt="غروب الشمس على حقول ميت عفيف"><img src="assets/skyline.jpg" alt="ميت عفيف والمئذنة"><img src="assets/mosque.jpg" alt="صلاة في ساحة الجامع"><img src="assets/road.jpg" alt="الطريق إلى ميت عفيف"><img src="assets/eid.jpg" alt="صلاة العيد في القرية"></div>`;
   }else{
     if(sec==='places')h+=`<div class="applink"><span>🔗 لينك التطبيق المختصر</span><b dir="ltr">${APP_LINK}</b><button class="btn o" id="sh2">📤 مشاركة التطبيق</button></div><div class="applink"><span>تابعنا وتواصل معنا</span><a class="fblink" href="https://www.facebook.com/share/1A3P2eHvvK/" target="_blank" rel="noopener">${FB_SVG} قريتنا ميت عفيف</a><a class="walink" href="https://chat.whatsapp.com/KvXH5Jd3zgKDuHu7PAGsho" target="_blank" rel="noopener">${WA_SVG} جروب واتساب قريتنا ميت عفيف</a></div>`;
@@ -455,7 +454,66 @@ async function pollTick(){
   }catch(e){pollDelay=Math.min(pollDelay*2,120000)}
   pollBusy=false;schedulePoll(pollDelay)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastTouch=Date.now();schedulePoll(1500)}});
-render();reload();schedulePoll(10000);
+render();
+// ====== بديل الإيموجي: لو الجهاز مفيهوش خط إيموجي نعرض أيقونات SVG ======
+(function(){
+  const P={
+    '🏠':'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+    '🚌':'<rect x="4" y="3" width="16" height="14" rx="2"/><path d="M4 11h16M8 21v-4M16 21v-4"/><circle cx="8" cy="14" r=".7"/><circle cx="16" cy="14" r=".7"/>',
+    '📞':'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
+    '📍':'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+    '📰':'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h6M7 12h10M7 16h10"/>',
+    '🏪':'<path d="M3 9l1-5h16l1 5M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 12v8h14v-8M10 20v-5h4v5"/>',
+    '🛠':'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+    '🛺':'<path d="M3 17v-4l2-5h9l4 5v4"/><path d="M3 13h15"/><circle cx="7" cy="18" r="2"/><circle cx="16" cy="18" r="2"/>',
+    '🛎':'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/>',
+    '📇':'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 9h3M15 13h3M6 16c.5-2 5.5-2 6 0"/>',
+    '🕌':'<path d="M4 21v-8h16v8M6 13a6 6 0 0 1 12 0M12 3v4M2 21h20"/>',
+    '🌙':'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    '🏷':'<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1"/>',
+    '📤':'<path d="M4 12v8h16v-8M16 6l-4-4-4 4M12 2v13"/>',
+    '⬇':'<path d="M4 12v8h16v-8M8 11l4 4 4-4M12 3v12"/>',
+    '🔗':'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+    '🗺':'<path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4zM8 2v16M16 6v16"/>',
+    '👤':'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    '🛣':'<path d="M8 3L5 21M16 3l3 18M12 4v3M12 10v4M12 17v3"/>',
+    '💰':'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c-1-1-5-1.5-5 .8 0 3 5 1.7 5 4.2 0 2-4 2.3-5.2 1"/>',
+    '💬':'<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/>'
+  };
+  const keys=Object.keys(P);
+  const RE=new RegExp('('+keys.join('|')+')\\uFE0F?','g');
+  function supported(){
+    try{
+      if(/[?&]noemoji=1/.test(location.search))return false;
+      const c=document.createElement('canvas');c.width=c.height=40;
+      const x=c.getContext('2d',{willReadFrequently:true});if(!x)return true;
+      x.textBaseline='top';x.font='28px sans-serif';x.fillText('\u{1F3E0}\u{1F68C}',2,2);
+      const d=x.getImageData(0,0,40,40).data;
+      for(let i=0;i<d.length;i+=4){if(d[i+3]>40&&Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2])>45)return true}
+      return false}catch(e){return true}}
+  if(supported())return;
+  const st=document.createElement('style');
+  st.textContent='.svgi{display:inline-flex;vertical-align:-.15em;width:1.1em;height:1.1em}.svgi svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}';
+  document.head.appendChild(st);
+  const root=document.getElementById('app');
+  const mo=new MutationObserver(run);
+  function run(){
+    mo.disconnect();
+    try{
+      const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const list=[];
+      while(w.nextNode()){RE.lastIndex=0;if(RE.test(w.currentNode.nodeValue))list.push(w.currentNode)}
+      list.forEach(n=>{
+        const t=n.nodeValue,f=document.createDocumentFragment();let last=0,m;RE.lastIndex=0;
+        while((m=RE.exec(t))){
+          if(m.index>last)f.appendChild(document.createTextNode(t.slice(last,m.index)));
+          const sp=document.createElement('span');sp.className='svgi';sp.setAttribute('aria-hidden','true');
+          sp.innerHTML='<svg viewBox="0 0 24 24">'+P[m[1]]+'</svg>';f.appendChild(sp);last=m.index+m[0].length}
+        if(last<t.length)f.appendChild(document.createTextNode(t.slice(last)));
+        n.parentNode.replaceChild(f,n)})
+    }finally{mo.observe(root,{childList:true,subtree:true,characterData:true})}}
+  run();
+})();
+reload();schedulePoll(10000);
 let waitingSW=null,reloading=false;
 function showUpdateBanner(){if(document.getElementById('updb'))return;const d=document.createElement('button');d.id='updb';d.textContent='فيه تحديث جديد، اضغط للتحديث';d.onclick=()=>{if(waitingSW)waitingSW.postMessage('skipWaiting')};document.body.appendChild(d)}
 if('serviceWorker' in navigator){
