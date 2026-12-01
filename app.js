@@ -269,12 +269,47 @@ function bind(){
   const prc=document.getElementById('prc');if(prc)prc.onclick=()=>{st.prayers=true;history.pushState({p:1},'');render();window.scrollTo(0,0)};
   const q=document.getElementById('q');if(q)q.oninput=()=>{st.query=q.value.trim();render()};
 }
+
+function albumHtml(urls,title){
+  return `<div class="alb" dir="ltr"><div class="trk">${urls.map((u,i)=>`<div class="sl"><img src="${esc(u)}" alt="${esc(title)} ${i+1}" loading="${i?'lazy':'eager'}" onerror="this.closest('.sl').remove()"></div>`).join('')}</div>${urls.length>1?`<button class="ar l" aria-label="السابقة">‹</button><button class="ar r" aria-label="التالية">›</button><div class="dots">${urls.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}</div>`}
+function bindAlbum(dh){
+  const trk=dh.querySelector('.trk');if(!trk)return;
+  const dots=()=>dh.querySelectorAll('.dots i');
+  const upd=()=>{const n=trk.children.length,w=trk.clientWidth||1,i=Math.min(n-1,Math.max(0,Math.round(trk.scrollLeft/w)));
+    const d=dots();if(d.length!==n){const box=dh.querySelector('.dots');if(box)box.innerHTML=Array.from({length:n},()=>'<i></i>').join('');if(n<2){dh.querySelectorAll('.ar,.dots').forEach(x=>x.style.display='none')}}
+    dots().forEach((x,k)=>x.classList.toggle('on',k===i));return i};
+  trk.addEventListener('scroll',upd,{passive:true});
+  const go=d=>{const n=trk.children.length,i=Math.min(n-1,Math.max(0,upd()+d));trk.scrollTo({left:i*trk.clientWidth,behavior:'smooth'})};
+  const l=dh.querySelector('.ar.l'),r=dh.querySelector('.ar.r');if(l)l.onclick=()=>go(-1);if(r)r.onclick=()=>go(1);
+  setTimeout(upd,600)}
+function probeImg(u){return new Promise(res=>{const i=new Image();i.onload=()=>res(true);i.onerror=()=>res(false);i.src=u})}
+async function probePlace(dh,e){
+  const base='img/places/'+slug(e.title),found=[];
+  for(let n=1;n<=6;n++){const u=base+'-'+n+'.jpg';if(await probeImg(u))found.push(u);else break}
+  if(!found.length){const u=base+'.jpg';if(await probeImg(u))found.push(u)}
+  if(!found.length||!dh.isConnected)return;
+  const ph=dh.querySelector('.ov');
+  dh.classList.remove('noimg');
+  const tmp=document.createElement('div');
+  tmp.innerHTML=found.length>1?albumHtml(found,e.title):`<img src="${esc(found[0])}" alt="${esc(e.title)}">`;
+  dh.insertBefore(tmp.firstElementChild,ph);
+  if(found.length>1)bindAlbum(dh)}
 function renderDetail(e){
   const S=SECTIONS[e.section];
   const wa=e.whatsapp?e.whatsapp.replace(/[^\d]/g,''):'';
   let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${S.label}</h1></header><main>`;
-  const img=e.image||('img/'+e.section+'/'+slug(e.title)+'.jpg');
-  h+=`<div class="dhero" style="background:${S.tint}"><img src="${esc(img)}" alt="${esc(e.title)}" loading="lazy" onerror="this.closest('.dhero').classList.add('noimg');this.remove()"><div class="ov"></div><div class="ph">${S.icon}</div><div class="cap"><h3>${esc(e.title)}</h3>${e.description?`<p>${esc(e.description)}</p>`:''}</div></div>`;
+  const urls=String(e.image||'').split(/[\n|,]+/).map(x=>x.trim()).filter(Boolean);
+  const isPlace=e.section==='places';
+  const cap=`<div class="cap"><h3>${esc(e.title)}</h3>${e.description?`<p>${esc(e.description)}</p>`:''}</div>`;
+  const one=img=>`<img src="${esc(img)}" alt="${esc(e.title)}" loading="lazy" onerror="this.closest('.dhero').classList.add('noimg');this.remove()">`;
+  if(isPlace&&urls.length>1){
+    h+=`<div class="dhero" id="dh" style="background:${S.tint}">${albumHtml(urls,e.title)}<div class="ov"></div><div class="ph">${S.icon}</div>${cap}</div>`;
+  }else if(isPlace&&!urls.length){
+    h+=`<div class="dhero noimg" id="dh" style="background:${S.tint}"><div class="ov"></div><div class="ph">${S.icon}</div>${cap}</div>`;
+  }else{
+    const img=urls[0]||('img/'+e.section+'/'+slug(e.title)+'.jpg');
+    h+=`<div class="dhero" style="background:${S.tint}">${one(img)}<div class="ov"></div><div class="ph">${S.icon}</div>${cap}</div>`;
+  }
   if(e.location)h+=infoRow('📍','المكان',e.location);
   if(e.driver)h+=infoRow('👤','السائق',e.driver);
   if(e.route)h+=infoRow('🛣️','خط السير',e.route);
@@ -284,6 +319,7 @@ function renderDetail(e){
   if(wa)h+=`<a class="btn o" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 تواصل عبر واتساب</a>`;
   h+='</main>';$.innerHTML=h;
   document.getElementById('back').onclick=()=>history.back();
+  if(isPlace){const dh=document.getElementById('dh');if(dh){if(urls.length>1)bindAlbum(dh);else if(!urls.length)probePlace(dh,e)}}
   const cp=document.getElementById('cp');
   if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(e.phone)}catch(_){const t=document.createElement('textarea');t.value=e.phone;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast('تم نسخ الرقم')}}
 render();reload();

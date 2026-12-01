@@ -124,3 +124,14 @@ nav button.on span{background:linear-gradient(135deg,var(--navy2),var(--navy))}
 .dhero:not(.noimg) .cap{background:linear-gradient(135deg,var(--navy2),var(--navy))}
 .dhero:not(.noimg) .cap h3{color:#fff}
 .dhero:not(.noimg) .cap p{color:rgba(255,255,255,.92)}
+
+.alb{position:relative;background:#EFEBDD}
+.alb .trk{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.alb .trk::-webkit-scrollbar{display:none}
+.alb .sl{flex:0 0 100%;scroll-snap-align:center;display:flex;align-items:center;justify-content:center}
+.dhero .alb .sl img{width:100%;height:auto;max-height:75vh;object-fit:contain}
+.alb .ar{position:absolute;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:rgba(14,31,61,.55);color:#fff;font-size:24px;line-height:1;cursor:pointer}
+.alb .ar.l{left:8px}.alb .ar.r{right:8px}
+.alb .dots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:6px}
+.alb .dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.7);box-shadow:0 0 0 1px rgba(14,31,61,.35)}
+.alb .dots i.on{background:var(--navy);box-shadow:0 0 0 1px #fff}
