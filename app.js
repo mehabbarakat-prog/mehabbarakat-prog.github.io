@@ -200,7 +200,7 @@ function matches(e,text){
 let entries=BUNDLED;
 try{const c=JSON.parse(localStorage.getItem('cg-data')||'null');if(Array.isArray(c)&&c.length)entries=c}catch(e){}
 try{const c=localStorage.getItem('cg-city');if(c){CITY=c;document.title=c}}catch(e){}
-let st={nd:null,section:null,query:'',loading:false,detail:null,installHelp:false,prayers:false};
+let st={hub:null,nd:null,section:null,query:'',loading:false,detail:null,installHelp:false,prayers:false};
 const $=document.getElementById('app');
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
 async function shareApp(){const d={title:CITY,text:'دليل '+CITY+' - خدمات القرية في تطبيق واحد',url:APP_LINK};if(navigator.share){try{await navigator.share(d)}catch(_){}}else{try{await navigator.clipboard.writeText(APP_LINK);toast('اتنسخ لينك التطبيق')}catch(_){toast(APP_LINK)}}}
@@ -219,12 +219,12 @@ async function reload(){
   else{entries=withExtras(entries);toast('تعذّر تحديث البيانات، بنعرض آخر نسخة محفوظة')}
   st.loading=false;render()}
 function go(section,push=true){
-  st.nd=null;
+  st.hub=section==='hub'?(st.hub||'news'):null;if(section==='hub')section=null;st.nd=null;
   st.section=section;st.query='';st.detail=null;st.prayers=false;
-  if(push)history.pushState({s:section,d:null},'');
+  if(push)history.pushState({s:section,d:null,h:st.hub},'');
   render();window.scrollTo(0,0)}
 function openDetail(i){st.detail=i;history.pushState({s:st.section,d:i},'');render();window.scrollTo(0,0)}
-window.addEventListener('popstate',e=>{const s=e.state||{s:null,d:null};st.section=s.s;st.detail=s.d;st.prayers=!!s.p;st.nd=s.n||null;st.query='';render()});
+window.addEventListener('popstate',e=>{const s=e.state||{s:null,d:null};st.section=s.s;st.detail=s.d;st.prayers=!!s.p;st.nd=s.n||null;st.hub=s.h||null;st.query='';render()});
 history.replaceState({s:null,d:null},'');
 // ====== تثبيت التطبيق ======
 let deferredPrompt=null;
@@ -237,8 +237,8 @@ function card(e){const i=entries.indexOf(e);const S=SECTIONS[e.section];
 function telHref(p){let d=String(p).replace(/[^\d+]/g,'');if(/^20\d{10}$/.test(d))d='+'+d;return 'tel:'+d}
 function infoRow(icon,label,val,ph){return `<div class="info"><span class="i">${icon}</span><div><small>${label}</small><div class="${ph?'ph':''}">${esc(val)}</div></div></div>`}
 function nav(){
-  const sel=st.section==='rides'||st.section==='tukTuks'?1:st.section==='contacts'?2:st.section==='places'?3:0;
-  const t=[['🏠','الرئيسية',null],['🚌','المواصلات','rides'],['📞','أرقام مهمة','contacts'],['📍','عن قريتنا','places']];
+  const sel=st.hub?4:st.section==='rides'||st.section==='tukTuks'?1:st.section==='contacts'?2:st.section==='places'?3:0;
+  const t=[['🏠','الرئيسية',null],['🚌','المواصلات','rides'],['📞','أرقام مهمة','contacts'],['📍','عن قريتنا','places'],['📰','أخبار وعروض','hub']];
   return `<nav><div class="in">${t.map((x,i)=>`<button class="${i===sel?'on':''}" data-n="${x[2]||''}"><span>${x[0]}</span>${x[1]}</button>`).join('')}</div></nav>`}
 
 // ====== أخبار وعروض ======
@@ -278,6 +278,18 @@ function startNewsBar(){
   bar.onclick=()=>{st.nd={k:bar.dataset.k,i:+bar.dataset.i};history.pushState({s:null,d:null,n:st.nd},'');render();window.scrollTo(0,0)};
   if(it.length>1)window._nbT=setInterval(()=>{if(!document.body.contains(bar)){clearInterval(window._nbT);return}
     bar.classList.add('fade');setTimeout(()=>{n=(n+1)%it.length;show(n);bar.classList.remove('fade')},250)},4500)}
+function renderHub(){
+  const k=st.hub,list=hub[k]||[];
+  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>أخبار وعروض</h1><button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
+  if(st.loading)h+='<div class="bar"></div>';
+  h+=`<div class="seg" role="tablist"><button role="tab" aria-selected="${k==='news'}" class="${k==='news'?'on':''}" data-h="news">📰 أخبار القرية</button><button role="tab" aria-selected="${k==='offers'}" class="${k==='offers'?'on':''}" data-h="offers">🏷️ عروض القرية</button></div>`;
+  if(!list.length)h+=`<p class="empty">${k==='news'?'مفيش أخبار دلوقتي.<br>أول ما يتضاف خبر جديد هيظهر هنا.':'مفيش عروض دلوقتي.<br>أول ما يتضاف عرض جديد هيظهر هنا.'}</p>`;
+  h+=list.map((x,i)=>`<button class="nw tap" data-ni="${i}"><h3>${esc(x.title)}</h3>${x.date?`<small>${esc(x.date)}</small>`:''}${x.body?`<p class="pv">${esc(x.body)}</p>`:''}<span class="nch">‹</span></button>`).join('');
+  h+='</main>'+nav();
+  $.innerHTML=h;bind();
+  $.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{st.hub=b.dataset.h;history.replaceState({s:null,d:null,h:st.hub},'');render();window.scrollTo(0,0)});
+  $.querySelectorAll('[data-ni]').forEach(b=>b.onclick=()=>{st.nd={k,i:+b.dataset.ni};history.pushState({s:null,d:null,h:st.hub,n:st.nd},'');render();window.scrollTo(0,0)});
+}
 function renderNewsDetail(){
   const {k,i}=st.nd,x=(hub[k]||[])[i];
   if(!x){st.nd=null;return render()}
@@ -287,6 +299,7 @@ function renderNewsDetail(){
 function render(){
   if(st.prayers)return renderPrayers();
   if(st.nd)return renderNewsDetail();
+  if(st.hub)return renderHub();
   if(st.detail!=null&&entries[st.detail]){return renderDetail(entries[st.detail])}
   const sec=st.section,home=!sec&&!st.query;
   const results=entries.filter(e=>(!sec||e.section===sec)&&(!st.query||matches(e,st.query)));
