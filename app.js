@@ -98,7 +98,8 @@ const ALIASES={
   route:['route','line','الخط','خط السير','المسار'],
   driver:['driver','driver_name','السائق','اسم السائق'],
   fare:['fare','price','الأجرة','الاجرة','السعر'],
-  phone:['phone','mobile','tel','الهاتف','التليفون','الموبايل','رقم الهاتف','رقم التليفون','رقم','رقم الموبايل'],
+  phone:['phone','mobile','tel','الهاتف','التليفون','الموبايل','رقم الهاتف','رقم التليفون','رقم','رقم الموبايل','phone 1','phone1','رقم 1','رقم1'],
+  phone2:['phone2','phone 2','phone_2','رقم 2','رقم2','الهاتف 2','موبايل 2'],
   whatsapp:['whatsapp','واتساب','الواتساب','واتس'],
   active:['active','enabled','نشط','فعال','مفعل'],
   tag:['category','type','role','التصنيف','النوع','الدور','الوظيفة','المهنه','المهنة'],
@@ -153,7 +154,7 @@ function entriesFromCsv(csv,def){
     const featured=String(cell(r,'featured')||'').toLowerCase()==='yes';
     const orderRaw=parseFloat(cell(r,'order'));
     const driver=cell(r,'driver');
-    out.push({section,title,description,location:cell(r,'location'),route,driver:driver===title?undefined:driver,fare:cell(r,'fare'),phone:cell(r,'phone'),whatsapp:cell(r,'whatsapp'),image:cell(r,'image'),mapUrl:cell(r,'mapurl')||((/^-?\d+(\.\d+)?$/.test(cell(r,'lat')||'')&&/^-?\d+(\.\d+)?$/.test(cell(r,'lng')||''))?'https://www.google.com/maps?q='+cell(r,'lat')+','+cell(r,'lng'):undefined),about:cell(r,'about'),_f:featured,_o:isNaN(orderRaw)?null:orderRaw,_i:idx});
+    out.push({section,title,description,location:cell(r,'location'),route,driver:driver===title?undefined:driver,fare:cell(r,'fare'),phone:cell(r,'phone'),phone2:cell(r,'phone2'),whatsapp:cell(r,'whatsapp'),image:cell(r,'image'),mapUrl:cell(r,'mapurl')||((/^-?\d+(\.\d+)?$/.test(cell(r,'lat')||'')&&/^-?\d+(\.\d+)?$/.test(cell(r,'lng')||''))?'https://www.google.com/maps?q='+cell(r,'lat')+','+cell(r,'lng'):undefined),about:cell(r,'about'),_f:featured,_o:isNaN(orderRaw)?null:orderRaw,_i:idx});
   });
   out.sort((a,b)=>{
     if(a._f!==b._f)return a._f?-1:1;
@@ -167,12 +168,12 @@ function entriesFromCsv(csv,def){
   const grouped=[],byLine={};
   out.forEach(e=>{
     if(e.section!=='rides'){grouped.push(e);return}
-    const k=norm(e.title),d=(e.driver||e.phone)?{name:e.driver,phone:e.phone}:null;
+    const k=norm(e.title),d=(e.driver||e.phone||e.phone2)?{name:e.driver,phone:e.phone,phone2:e.phone2}:null;
     const g=byLine[k];
     if(!g){const n=Object.assign({},e,{drivers:d?[d]:[]});byLine[k]=n;grouped.push(n);return}
     ['description','route','fare','location','image','mapUrl','about'].forEach(f=>{if(!g[f]&&e[f])g[f]=e[f]});
     if(d)g.drivers.push(d)});
-  grouped.forEach(e=>{if(e.drivers&&e.drivers.length===1){e.driver=e.drivers[0].name;e.phone=e.drivers[0].phone;delete e.drivers}else if(e.drivers){delete e.driver;delete e.phone;if(!e.drivers.length)delete e.drivers}});
+  grouped.forEach(e=>{if(e.drivers&&e.drivers.length===1&&!e.drivers[0].phone2){e.driver=e.drivers[0].name;e.phone=e.drivers[0].phone;delete e.drivers}else if(e.drivers){delete e.driver;delete e.phone;if(!e.drivers.length)delete e.drivers}});
   return grouped}
 function aboutFromCsv(csv){
   const rows=parseCsv(csv);let city,intro;
@@ -427,7 +428,7 @@ function renderDetail(e){
   if(!e.drivers&&e.driver)h+=infoRow('👤','السائق',e.driver);
   if(e.route)h+=infoRow('🛣️','خط السير',e.route);
   if(e.fare)h+=infoRow('💰','الأجرة',e.fare);
-  if(e.drivers){h+=`<h2 class="drh">السواقين</h2>`;e.drivers.forEach(d=>{h+=`<div class="drv"><div class="dn">👤 ${esc(d.name||'سواق')}</div>${d.phone?`<a class="btn f" href="${esc(telHref(d.phone))}">📞 اتصل${d.name?' بـ '+esc(d.name):''}</a>`:`<div class="ph">رقمه هيتضاف بعد التحقق</div>`}</div>`})}
+  if(e.drivers){h+=`<h2 class="drh">السواقين</h2>`;e.drivers.forEach(d=>{h+=`<div class="drv"><div class="dn">👤 ${esc(d.name||'سواق')}</div>${[d.phone,d.phone2].filter(Boolean).map((p,k)=>`<a class="btn ${k?'o':'f'}" href="${esc(telHref(p))}" style="margin-bottom:8px">📞 اتصل${d.name&&!k?' بـ '+esc(d.name):''}${d.phone2?' <span dir=ltr>'+esc(p)+'</span>':''}</a>`).join('')||`<div class="ph">رقمه هيتضاف بعد التحقق</div>`}</div>`})}
   if(!e.drivers&&(e.section!=='places'||e.phone))h+=infoRow('📞','رقم التواصل',e.phone||'هيتضاف بعد التحقق',!!e.phone);
   if(!e.drivers&&e.phone)h+=`<a class="btn f" href="${esc(telHref(e.phone))}">📞 اتصل الآن</a><button class="btn o" id="cp">⧉ نسخ الرقم</button>`;
   if(wa)h+=`<a class="btn o" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 تواصل عبر واتساب</a>`;
