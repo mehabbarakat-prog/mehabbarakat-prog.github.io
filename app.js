@@ -198,7 +198,7 @@ function matches(e,text){
 let entries=BUNDLED;
 try{const c=JSON.parse(localStorage.getItem('cg-data')||'null');if(Array.isArray(c)&&c.length)entries=c}catch(e){}
 try{const c=localStorage.getItem('cg-city');if(c){CITY=c;document.title=c}}catch(e){}
-let st={section:null,query:'',loading:false,detail:null,installHelp:false,prayers:false};
+let st={nd:null,section:null,query:'',loading:false,detail:null,installHelp:false,prayers:false};
 const $=document.getElementById('app');
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
 async function shareApp(){const d={title:CITY,text:'دليل '+CITY+' - خدمات القرية في تطبيق واحد',url:APP_LINK};if(navigator.share){try{await navigator.share(d)}catch(_){}}else{try{await navigator.clipboard.writeText(APP_LINK);toast('اتنسخ لينك التطبيق')}catch(_){toast(APP_LINK)}}}
@@ -211,16 +211,18 @@ function withExtras(list){
 async function reload(){
   st.loading=true;render();
   await loadExtras();
+  await loadHub();
   const d=await loadFromSheet();
   if(d){entries=withExtras(d);try{localStorage.setItem('cg-data',JSON.stringify(d));localStorage.setItem('cg-city',CITY)}catch(e){}}
   else{entries=withExtras(entries);toast('تعذّر تحديث البيانات، بنعرض آخر نسخة محفوظة')}
   st.loading=false;render()}
 function go(section,push=true){
+  st.nd=null;
   st.section=section;st.query='';st.detail=null;st.prayers=false;
   if(push)history.pushState({s:section,d:null},'');
   render();window.scrollTo(0,0)}
 function openDetail(i){st.detail=i;history.pushState({s:st.section,d:i},'');render();window.scrollTo(0,0)}
-window.addEventListener('popstate',e=>{const s=e.state||{s:null,d:null};st.section=s.s;st.detail=s.d;st.prayers=!!s.p;st.query='';render()});
+window.addEventListener('popstate',e=>{const s=e.state||{s:null,d:null};st.section=s.s;st.detail=s.d;st.prayers=!!s.p;st.nd=s.n||null;st.query='';render()});
 history.replaceState({s:null,d:null},'');
 // ====== تثبيت التطبيق ======
 let deferredPrompt=null;
@@ -235,8 +237,53 @@ function nav(){
   const sel=st.section==='rides'||st.section==='tukTuks'?1:st.section==='contacts'?2:st.section==='places'?3:0;
   const t=[['🏠','الرئيسية',null],['🚌','المواصلات','rides'],['📞','أرقام مهمة','contacts'],['📍','عن قريتنا','places']];
   return `<nav><div class="in">${t.map((x,i)=>`<button class="${i===sel?'on':''}" data-n="${x[2]||''}"><span>${x[0]}</span>${x[1]}</button>`).join('')}</div></nav>`}
+
+// ====== أخبار وعروض ======
+const HUB_TABS={news:['الأخبار','قائمة أخبار القرية','قائمة اخبار القرية','news','News'],offers:['العروض','قائمة عروض القرية','offers','Offers']};
+const HUB_COLS={title:['title','عنوان الخبر','عنوان العرض','العنوان','الخبر','العرض','name'],body:['text','details','body','تفاصيل الخبر','تفاصيل العرض','التفاصيل','النص','الوصف','description'],date:['date','التاريخ','تاريخ'],phone:['phone','الهاتف','رقم'],image:['image','image_url','صورة','الصورة'],active:['active','نشط','فعال']};
+let hub={news:[],offers:[]};
+try{const c=JSON.parse(localStorage.getItem('cg-hub')||'null');if(c&&c.news&&c.offers)hub=c}catch(e){}
+function parseHubDate(v){if(!v)return null;const m=String(v).trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);if(m){let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[2]-1,+m[1]).getTime()}const t=Date.parse(v);return isNaN(t)?null:t}
+function hubFromCsv(csv){
+  const rows=parseCsv(csv);if(rows.length<1)return null;
+  const header=rows[0].map(norm),col={};
+  for(const k in HUB_COLS){col[k]=null;for(const a of HUB_COLS[k]){const i=header.indexOf(norm(a));if(i>=0){col[k]=i;break}}}
+  if(col.title==null)return null;
+  const g=(r,k)=>{const i=col[k];return i==null||i>=r.length?'':String(r[i]).trim()};
+  const out=[];
+  rows.slice(1).forEach((r,i)=>{const title=g(r,'title');if(!title)return;
+    if(['false','no','لا','0','غير نشط','مخفي'].includes(g(r,'active').toLowerCase()))return;
+    const d=g(r,'date');out.push({title,body:g(r,'body'),date:d,ts:parseHubDate(d),phone:g(r,'phone'),image:g(r,'image'),i})});
+  if(out.some(x=>x.ts!=null))out.sort((a,b)=>(b.ts??-1)-(a.ts??-1)||a.i-b.i);
+  return out}
+async function loadHub(){
+  const res={news:null,offers:null};
+  for(const k of ['news','offers']){
+    for(const name of HUB_TABS[k]){const csv=await fetchTab(name);if(csv==null)continue;const l=hubFromCsv(csv);if(l){res[k]=l;break}}}
+  if(res.news||res.offers){hub={news:res.news||hub.news,offers:res.offers||hub.offers};try{localStorage.setItem('cg-hub',JSON.stringify(hub))}catch(e){}}}
+function hubItems(){return [...(hub.news||[]).map((x,i)=>({k:'news',i,x})),...(hub.offers||[]).map((x,i)=>({k:'offers',i,x}))]}
+function newsBarHtml(){
+  const it=hubItems();if(!it.length)return '';
+  const f=it[0];
+  return `<button class="nbar ${f.k}" id="nbar" aria-label="الأخبار والعروض"><span class="nt">${f.k==='news'?'📰 خبر':'🏷️ عرض'}</span><b class="ntt">${esc(f.x.title)}</b>${it.length>1?`<span class="nd">${it.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</span>`:''}<span class="nch">‹</span></button>`}
+function startNewsBar(){
+  if(window._nbT){clearInterval(window._nbT);window._nbT=null}
+  const bar=document.getElementById('nbar');if(!bar)return;
+  const it=hubItems();let n=0;
+  const show=i=>{const f=it[i];bar.className='nbar '+f.k;bar.querySelector('.nt').textContent=f.k==='news'?'📰 خبر':'🏷️ عرض';bar.querySelector('.ntt').textContent=f.x.title;bar.querySelectorAll('.nd i').forEach((d,k)=>d.classList.toggle('on',k===i));bar.dataset.k=f.k;bar.dataset.i=f.x.i!=null?f.i:i};
+  bar.dataset.k=it[0].k;bar.dataset.i=it[0].i;
+  bar.onclick=()=>{st.nd={k:bar.dataset.k,i:+bar.dataset.i};history.pushState({s:null,d:null,n:st.nd},'');render();window.scrollTo(0,0)};
+  if(it.length>1)window._nbT=setInterval(()=>{if(!document.body.contains(bar)){clearInterval(window._nbT);return}
+    bar.classList.add('fade');setTimeout(()=>{n=(n+1)%it.length;show(n);bar.classList.remove('fade')},250)},4500)}
+function renderNewsDetail(){
+  const {k,i}=st.nd,x=(hub[k]||[])[i];
+  if(!x){st.nd=null;return render()}
+  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${k==='news'?'خبر من القرية':'عرض من القرية'}</h1></header><main>`;
+  h+=`<article class="nw full ${k}"><span class="nt">${k==='news'?'📰 خبر':'🏷️ عرض'}</span><h3>${esc(x.title)}</h3>${x.date?`<small>${esc(x.date)}</small>`:''}${x.image?`<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">`:''}${x.body?`<p>${esc(x.body)}</p>`:''}${x.phone?`<a class="btn f" href="tel:${esc(x.phone.replace(/[^\d+]/g,''))}">📞 ${esc(x.phone)}</a>`:''}</article>`;
+  h+='</main>'+nav();$.innerHTML=h;bind()}
 function render(){
   if(st.prayers)return renderPrayers();
+  if(st.nd)return renderNewsDetail();
   if(st.detail!=null&&entries[st.detail]){return renderDetail(entries[st.detail])}
   const sec=st.section,home=!sec&&!st.query;
   const results=entries.filter(e=>(!sec||e.section===sec)&&(!st.query||matches(e,st.query)));
@@ -250,6 +297,7 @@ function render(){
   h+=`<input class="search" id="q" type="search" placeholder="${sec?'ابحث في '+SECTIONS[sec].label:'ابحث عن محل، خط أو خدمة'}" value="${esc(st.query)}">`;
   if(home){
     h+='<h2>الأقسام</h2><div class="grid">'+Object.entries(SECTIONS).map(([k,s])=>`<button class="sec" data-s="${k}"><span class="i" style="background:${s.tint}">${s.icon}</span><b>${s.label}</b><span class="sub">${s.sub}</span></button>`).join('')+'</div>';
+    h+=newsBarHtml();
     if(routes.length)h+=`<div class="row" style="margin-top:20px"><h2>خطوط المواصلات</h2><a data-s="rides">عرض الخطوط</a></div>`+routes.map(card).join('');
     h+=`<div class="row" style="margin-top:20px"><h2>من قريتنا</h2></div><div class="photos"><img class="wide" src="assets/sunset.jpg" alt="غروب الشمس على حقول ميت عفيف"><img src="assets/skyline.jpg" alt="ميت عفيف والمئذنة"><img src="assets/mosque.jpg" alt="صلاة في ساحة الجامع"><img src="assets/road.jpg" alt="الطريق إلى ميت عفيف"><img src="assets/eid.jpg" alt="صلاة العيد في القرية"></div>`;
   }else{
@@ -262,7 +310,7 @@ function render(){
   h+='</main>'+nav();
   const focus=document.activeElement&&document.activeElement.id==='q';
   $.innerHTML=h;
-  bind();
+  bind();startNewsBar();
   if(focus){const q=document.getElementById('q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 function bind(){
   $.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>go(b.dataset.s));
