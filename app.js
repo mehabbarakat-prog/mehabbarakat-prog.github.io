@@ -277,11 +277,13 @@ function bindAlbum(dh){
   const dots=()=>dh.querySelectorAll('.dots i');
   const upd=()=>{const n=trk.children.length,w=trk.clientWidth||1,i=Math.min(n-1,Math.max(0,Math.round(trk.scrollLeft/w)));
     const d=dots();if(d.length!==n){const box=dh.querySelector('.dots');if(box)box.innerHTML=Array.from({length:n},()=>'<i></i>').join('');if(n<2){dh.querySelectorAll('.ar,.dots').forEach(x=>x.style.display='none')}}
-    dots().forEach((x,k)=>x.classList.toggle('on',k===i));return i};
+    dots().forEach((x,k)=>x.classList.toggle('on',k===i));fit(i);return i};
+  const fit=i=>{const sl=trk.children[i];if(sl&&sl.offsetHeight)trk.style.height=sl.offsetHeight+'px'};
+  trk.querySelectorAll('img').forEach(im=>{if(!im.complete)im.addEventListener('load',()=>upd())});
   trk.addEventListener('scroll',upd,{passive:true});
   const go=d=>{const n=trk.children.length,i=Math.min(n-1,Math.max(0,upd()+d));trk.scrollTo({left:i*trk.clientWidth,behavior:'smooth'})};
   const l=dh.querySelector('.ar.l'),r=dh.querySelector('.ar.r');if(l)l.onclick=()=>go(-1);if(r)r.onclick=()=>go(1);
-  setTimeout(upd,600)}
+  setTimeout(upd,100);setTimeout(upd,700)}
 function probeImg(u){return new Promise(res=>{const i=new Image();i.onload=()=>res(true);i.onerror=()=>res(false);i.src=u})}
 async function probePlace(dh,e){
   const base='img/places/'+slug(e.title),found=[];
