@@ -105,6 +105,8 @@ const ALIASES={
   featured:['featured','مميز'],
   order:['order','الترتيب'],
   about:['about','description_long','long_description','about_long','نبذة عن المكان','عن المكان','وصف طويل','الوصف الطويل'],
+  lat:['lat','latitude','خط العرض'],
+  lng:['lng','lon','longitude','خط الطول'],
   mapurl:['map_url','map','maps','location_url','خريطة','الخريطة','لوكيشن','رابط الخريطة'],
   image:['image','image_url','photo','img','صورة','الصورة','صوره','لوجو','logo'],
   section:['section','القسم']
@@ -150,7 +152,7 @@ function entriesFromCsv(csv,def){
     const featured=String(cell(r,'featured')||'').toLowerCase()==='yes';
     const orderRaw=parseFloat(cell(r,'order'));
     const driver=cell(r,'driver');
-    out.push({section,title,description,location:cell(r,'location'),route,driver:driver===title?undefined:driver,fare:cell(r,'fare'),phone:cell(r,'phone'),whatsapp:cell(r,'whatsapp'),image:cell(r,'image'),mapUrl:cell(r,'mapurl'),about:cell(r,'about'),_f:featured,_o:isNaN(orderRaw)?null:orderRaw,_i:idx});
+    out.push({section,title,description,location:cell(r,'location'),route,driver:driver===title?undefined:driver,fare:cell(r,'fare'),phone:cell(r,'phone'),whatsapp:cell(r,'whatsapp'),image:cell(r,'image'),mapUrl:cell(r,'mapurl')||((/^-?\d+(\.\d+)?$/.test(cell(r,'lat')||'')&&/^-?\d+(\.\d+)?$/.test(cell(r,'lng')||''))?'https://www.google.com/maps?q='+cell(r,'lat')+','+cell(r,'lng'):undefined),about:cell(r,'about'),_f:featured,_o:isNaN(orderRaw)?null:orderRaw,_i:idx});
   });
   out.sort((a,b)=>{
     if(a._f!==b._f)return a._f?-1:1;
@@ -232,6 +234,7 @@ function isStandalone(){return(window.matchMedia&&window.matchMedia('(display-mo
 // ====== العرض ======
 function card(e){const i=entries.indexOf(e);const S=SECTIONS[e.section];
   return `<div class="card" data-d="${i}"><div class="ci">${S.icon}</div><div class="tx"><b>${esc(e.title)}</b><small>${esc(e.route||e.location||S.label)}</small></div><div class="ch">‹</div></div>`}
+function telHref(p){let d=String(p).replace(/[^\d+]/g,'');if(/^20\d{10}$/.test(d))d='+'+d;return 'tel:'+d}
 function infoRow(icon,label,val,ph){return `<div class="info"><span class="i">${icon}</span><div><small>${label}</small><div class="${ph?'ph':''}">${esc(val)}</div></div></div>`}
 function nav(){
   const sel=st.section==='rides'||st.section==='tukTuks'?1:st.section==='contacts'?2:st.section==='places'?3:0;
@@ -240,7 +243,7 @@ function nav(){
 
 // ====== أخبار وعروض ======
 const HUB_TABS={news:['الأخبار','قائمة أخبار القرية','قائمة اخبار القرية','news','News'],offers:['العروض','قائمة عروض القرية','offers','Offers']};
-const HUB_COLS={title:['title','عنوان الخبر','عنوان العرض','العنوان','الخبر','العرض','name'],body:['text','details','body','تفاصيل الخبر','تفاصيل العرض','التفاصيل','النص','الوصف','description'],date:['date','التاريخ','تاريخ'],phone:['phone','الهاتف','رقم'],image:['image','image_url','صورة','الصورة','الصور','صور','images'],active:['active','نشط','فعال']};
+const HUB_COLS={title:['title','عنوان الخبر','عنوان العرض','العنوان','الخبر','العرض','name'],body:['text','details','body','تفاصيل الخبر','تفاصيل العرض','التفاصيل','النص','الوصف','description'],date:['date','التاريخ','تاريخ'],phone:['phone','الهاتف','رقم','رقم الهاتف','رقم التليفون','التليفون','الموبايل','تليفون','موبايل'],image:['image','image_url','صورة','الصورة','الصور','صور','images'],active:['active','نشط','فعال']};
 let hub={news:[],offers:[]};
 try{const c=JSON.parse(localStorage.getItem('cg-hub')||'null');if(c&&c.news&&c.offers)hub=c}catch(e){}
 function parseHubDate(v){if(!v)return null;const m=String(v).trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);if(m){let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[2]-1,+m[1]).getTime()}const t=Date.parse(v);return isNaN(t)?null:t}
@@ -279,7 +282,7 @@ function renderNewsDetail(){
   const {k,i}=st.nd,x=(hub[k]||[])[i];
   if(!x){st.nd=null;return render()}
   let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${k==='news'?'خبر من القرية':'عرض من القرية'}</h1></header><main>`;
-  h+=`<article class="nw full ${k}"><span class="nt">${k==='news'?'📰 خبر':'🏷️ عرض'}</span><h3>${esc(x.title)}</h3>${x.date?`<small>${esc(x.date)}</small>`:''}${x.image?`<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">`:''}${x.body?`<p>${esc(x.body)}</p>`:''}${x.phone?`<a class="btn f" href="tel:${esc(x.phone.replace(/[^\d+]/g,''))}">📞 ${esc(x.phone)}</a>`:''}</article>`;
+  h+=`<article class="nw full ${k}"><span class="nt">${k==='news'?'📰 خبر':'🏷️ عرض'}</span><h3>${esc(x.title)}</h3>${x.date?`<small>${esc(x.date)}</small>`:''}${x.image?`<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">`:''}${x.body?`<p>${esc(x.body)}</p>`:''}${x.phone?`<a class="btn f" href="${esc(telHref(x.phone))}">📞 ${esc(x.phone)}</a>`:''}</article>`;
   h+='</main>'+nav();$.innerHTML=h;bind()}
 function render(){
   if(st.prayers)return renderPrayers();
@@ -396,7 +399,7 @@ function renderDetail(e){
   if(e.route)h+=infoRow('🛣️','خط السير',e.route);
   if(e.fare)h+=infoRow('💰','الأجرة',e.fare);
   if(e.section!=='places'||e.phone)h+=infoRow('📞','رقم التواصل',e.phone||'هيتضاف بعد التحقق',!!e.phone);
-  if(e.phone)h+=`<a class="btn f" href="tel:${esc(e.phone.replace(/[^\d+]/g,''))}">📞 اتصل الآن</a><button class="btn o" id="cp">⧉ نسخ الرقم</button>`;
+  if(e.phone)h+=`<a class="btn f" href="${esc(telHref(e.phone))}">📞 اتصل الآن</a><button class="btn o" id="cp">⧉ نسخ الرقم</button>`;
   if(wa)h+=`<a class="btn o" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 تواصل عبر واتساب</a>`;
   h+='</main>';$.innerHTML=h;
   document.getElementById('back').onclick=()=>history.back();
