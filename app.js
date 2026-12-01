@@ -10,6 +10,7 @@ const FB_SVG='<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor
 let CITY='دليل قريتنا';
 const SECTIONS={
   shops:{label:'المحلات',sub:'إعلانات وعروض',icon:'🏪',tint:'#F7E9D5',tabs:['shops','المحلات','Shops']},
+  trades:{label:'أصحاب المهن',sub:'أسطوات وورش',icon:'🛠️',tint:'#E4EEDD',tabs:['اصحاب المهن','أصحاب المهن','Trades']},
   rides:{label:'المواصلات',sub:'السائقين والخطوط',icon:'🚌',tint:'#DCECE6',tabs:['lines','المواصلات','Rides','Transport']},
   tukTuks:{label:'التوك توك',sub:'السائقين والأجرة',icon:'🛺',tint:'#F6EED4',tabs:['tuktuk','التوك توك','TukTuks','Tuk Tuks']},
   services:{label:'خدمات قريتنا',sub:'الجهات وأرقامها',icon:'🛎️',tint:'#DEEAF1',tabs:['services','خدمات المدينة','Services']},
@@ -87,9 +88,9 @@ const BUNDLED=[
   {section:'services',title:'المطافئ',description:'بلاغات الحرائق.',phone:'180'}
 ];
 const ALIASES={
-  title:['title','name','line_name','driver_name','الاسم','العنوان','اسم المحل','المحل','الجهة'],
+  title:['title','name','line_name','driver_name','الاسم','العنوان','اسم المحل','المحل','الجهة','الاسطي','الأسطى','الاسطى'],
   description:['description','details','الوصف','التفاصيل','نبذة','ملاحظات'],
-  location:['location','address','area','الموقع','العنوان التفصيلي','المكان','المنطقة'],
+  location:['location','address','area','الموقع','العنوان التفصيلي','المكان','المنطقة','الورشة','الورشه'],
   from:['from','من'],
   to:['to','إلى','الي','الى'],
   time_from:['time_from','من الساعة'],
@@ -97,10 +98,10 @@ const ALIASES={
   route:['route','line','الخط','خط السير','المسار'],
   driver:['driver','driver_name','السائق','اسم السائق'],
   fare:['fare','price','الأجرة','الاجرة','السعر'],
-  phone:['phone','mobile','tel','الهاتف','التليفون','الموبايل','رقم الهاتف','رقم التليفون','رقم'],
+  phone:['phone','mobile','tel','الهاتف','التليفون','الموبايل','رقم الهاتف','رقم التليفون','رقم','رقم الموبايل'],
   whatsapp:['whatsapp','واتساب','الواتساب','واتس'],
   active:['active','enabled','نشط','فعال','مفعل'],
-  tag:['category','type','role','التصنيف','النوع','الدور','الوظيفة'],
+  tag:['category','type','role','التصنيف','النوع','الدور','الوظيفة','المهنه','المهنة'],
   hours:['hours','المواعيد','ساعات العمل'],
   featured:['featured','مميز'],
   order:['order','الترتيب'],
@@ -233,7 +234,7 @@ window.addEventListener('appinstalled',()=>{deferredPrompt=null;render()});
 function isStandalone(){return(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
 // ====== العرض ======
 function card(e){const i=entries.indexOf(e);const S=SECTIONS[e.section];
-  return `<div class="card" data-d="${i}"><div class="ci">${S.icon}</div><div class="tx"><b>${esc(e.title)}</b><small>${esc(e.route||e.location||S.label)}</small></div><div class="ch">‹</div></div>`}
+  return `<div class="card" data-d="${i}"><div class="ci">${S.icon}</div><div class="tx"><b>${esc(e.title)}</b><small>${esc(e.section==='trades'?([e.description,e.location].filter(Boolean).join(' • ')||S.label):(e.route||e.location||S.label))}</small></div><div class="ch">‹</div></div>`}
 function telHref(p){let d=String(p).replace(/[^\d+]/g,'');if(/^20\d{10}$/.test(d))d='+'+d;return 'tel:'+d}
 function infoRow(icon,label,val,ph){return `<div class="info"><span class="i">${icon}</span><div><small>${label}</small><div class="${ph?'ph':''}">${esc(val)}</div></div></div>`}
 function nav(){
@@ -320,7 +321,7 @@ function render(){
     if(sec==='places')h+=`<div class="applink"><span>🔗 لينك التطبيق المختصر</span><b dir="ltr">${APP_LINK}</b><button class="btn o" id="sh2">📤 مشاركة التطبيق</button></div><div class="applink"><span>تابعنا وتواصل معنا</span><a class="fblink" href="https://www.facebook.com/share/1A3P2eHvvK/" target="_blank" rel="noopener">${FB_SVG} قريتنا ميت عفيف</a><a class="walink" href="https://chat.whatsapp.com/KvXH5Jd3zgKDuHu7PAGsho" target="_blank" rel="noopener">${WA_SVG} جروب واتساب قريتنا ميت عفيف</a></div>`;
     if(sec==='places')h+=aboutBlock();
     if(!sec)h+='<h2>نتائج البحث</h2>';
-    if(!results.length)h+=`<p class="empty">${st.query?'مفيش نتائج للكلمة دي. جرّب اسم أو منطقة تانية.':'لسه مفيش بيانات متاحة في القسم ده.'}</p>`;
+    if(!results.length)h+=`<p class="empty">${st.query?'مفيش نتائج للكلمة دي. جرّب اسم أو منطقة تانية.':(sec==='trades'?'لسه مفيش أصحاب مهن مضافين.<br>أول ما يتضاف أسطى هيظهر هنا.':'لسه مفيش بيانات متاحة في القسم ده.')}</p>`;
     h+=results.map(card).join('');
   }
   h+='</main>'+nav();
@@ -407,7 +408,7 @@ function renderDetail(e){
   }
   if(isPlace)h+=`<a class="btn f" id="mapbtn" href="#" target="_blank" rel="noopener" style="display:none">🗺️ افتح على الخريطة</a>`;
   if(isPlace)h+=`<section class="about" id="aboutbox" style="display:none"><h2>عن المكان</h2><p></p></section>`;
-  if(e.location)h+=infoRow('📍','المكان',e.location);
+  if(e.location)h+=infoRow('📍',e.section==='trades'?'الورشة':'المكان',e.location);
   if(e.driver)h+=infoRow('👤','السائق',e.driver);
   if(e.route)h+=infoRow('🛣️','خط السير',e.route);
   if(e.fare)h+=infoRow('💰','الأجرة',e.fare);
