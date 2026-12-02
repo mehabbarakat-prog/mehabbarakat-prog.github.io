@@ -9,7 +9,7 @@ const WA_SVG='<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor
 const FB_SVG='<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M13.5 22v-8.2h2.8l.4-3.2h-3.2V8.5c0-.9.3-1.6 1.7-1.6h1.5V4.1c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.6H7.7v3.2h2.8V22h3z"/></svg>';
 let CITY='دليل قريتنا';
 const SECTIONS={
-  shops:{label:'المحلات',sub:'إعلانات وعروض',icon:'🏪',tint:'#F7E9D5',tabs:['shops','المحلات','Shops']},
+  shops:{label:'المحلات',sub:'محلات القرية وأرقامها',icon:'🏪',tint:'#F7E9D5',tabs:['shops','المحلات','Shops']},
   trades:{label:'أصحاب المهن',sub:'أسطوات وورش',icon:'🛠️',tint:'#E4EEDD',tabs:['اصحاب المهن','أصحاب المهن','Trades']},
   rides:{label:'المواصلات',sub:'السائقين والخطوط',icon:'🚌',tint:'#DCECE6',tabs:['lines','المواصلات','Rides','Transport']},
   tukTuks:{label:'التوك توك',sub:'السائقين والأجرة',icon:'🛺',tint:'#F6EED4',tabs:['tuktuk','التوك توك','TukTuks','Tuk Tuks']},
