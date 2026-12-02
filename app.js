@@ -316,8 +316,8 @@ function render(){
   if(st.detail!=null&&entries[st.detail]){return renderDetail(entries[st.detail])}
   const sec=st.section,home=!sec&&!st.query;
   const isPh=e=>norm((e.title||'')+' '+(e.description||'')).includes('صيدل');
-  const results=entries.filter(e=>(!sec||e.section===sec)&&(!st.query||matches(e,st.query))&&!(sec==='shops'&&st.shopTab==='pharm'&&!isPh(e))&&!(sec==='shops'&&st.shopTab.startsWith('c:')&&norm(e.category||'')!==st.shopTab.slice(2)));
-  const shopCats=[];if(sec==='shops'){const m={};entries.filter(e=>e.section==='shops'&&!isPh(e)&&norm(e.category||'')).forEach(e=>{const k=norm(e.category);(m[k]=m[k]||{k,label:String(e.category).trim(),n:0}).n++});Object.values(m).filter(x=>x.n>=2).forEach(x=>shopCats.push(x));if(st.shopTab.startsWith('c:')&&!shopCats.some(x=>'c:'+x.k===st.shopTab))st.shopTab='all'}
+  const results=entries.filter(e=>(!sec||e.section===sec)&&(!st.query||matches(e,st.query))&&!(sec==='shops'&&st.shopTab==='pharm'&&!isPh(e))&&!((sec==='shops'||sec==='trades')&&st.shopTab.startsWith('c:')&&norm(e.category||'')!==st.shopTab.slice(2)));
+  const shopCats=[];if(sec==='shops'||sec==='trades'){const m={};entries.filter(e=>e.section===sec&&(sec==='trades'||!isPh(e))&&norm(e.category||'')).forEach(e=>{const k=norm(e.category);(m[k]=m[k]||{k,label:String(e.category).trim(),n:0}).n++});Object.values(m).filter(x=>x.n>=2).forEach(x=>shopCats.push(x));if(st.shopTab.startsWith('c:')&&!shopCats.some(x=>'c:'+x.k===st.shopTab))st.shopTab='all'}
   const routes=entries.filter(e=>e.section==='rides');
   let h=`<header>${sec?'<button class="ib" id="back" aria-label="رجوع">→</button>':''}<h1>${sec?SECTIONS[sec].label:esc(CITY)}</h1>${sec?'':'<img class="logo" src="assets/logo.jpg" alt="شعار القرية">'}<button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
   if(st.loading)h+='<div class="bar"></div>';
@@ -327,6 +327,7 @@ function render(){
   if(home)h+=prayerCard();
   h+=`<input class="search" id="q" type="search" placeholder="${sec?'ابحث في '+SECTIONS[sec].label:'ابحث عن محل، خط أو خدمة'}" value="${esc(st.query)}">`;
   if(sec==='shops')h+=`<div class="seg chips" style="margin-top:12px"><button data-sh="all" class="${st.shopTab==='all'?'on':''}">الكل</button><button data-sh="pharm" class="${st.shopTab==='pharm'?'on':''}">الصيدليات</button>${shopCats.map(x=>`<button data-sh="c:${esc(x.k)}" class="${st.shopTab==='c:'+x.k?'on':''}">${esc(x.label)}</button>`).join('')}</div>`;
+  if(sec==='trades'&&shopCats.length)h+=`<div class="seg chips" style="margin-top:12px"><button data-sh="all" class="${st.shopTab==='all'?'on':''}">الكل</button>${shopCats.map(x=>`<button data-sh="c:${esc(x.k)}" class="${st.shopTab==='c:'+x.k?'on':''}">${esc(x.label)}</button>`).join('')}</div>`;
   if(home){
     const TILE_ORDER=['shops','trades','tukTuks','rides','contacts','hub','services','places'];
     const tiles={...SECTIONS,hub:{label:'أخبار وعروض',sub:'آخر الأخبار والعروض',icon:'📰',tint:'#F4E3C8'}};
