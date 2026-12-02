@@ -438,8 +438,8 @@ function renderDetail(e){
   if(isPlace){const dh=document.getElementById('dh');if(dh){if(urls.length>1)bindAlbum(dh);else if(!urls.length)probePlace(dh,e)}}
   const cp=document.getElementById('cp');
   if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(e.phone)}catch(_){const t=document.createElement('textarea');t.value=e.phone;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast('تم نسخ الرقم')}}
-// ====== تحديث تلقائي كل 10 ثواني (والصفحة ظاهرة) ======
-let pollDelay=10000,pollBusy=false,pollT=null,lastTouch=Date.now();
+// ====== تحديث تلقائي كل 30 ثانية (والصفحة ظاهرة) ======
+let pollDelay=30000,pollBusy=false,pollT=null,lastTouch=Date.now();
 ['touchstart','click','keydown','scroll','mousemove'].forEach(ev=>window.addEventListener(ev,()=>{lastTouch=Date.now()},{passive:true}));
 function schedulePoll(d){clearTimeout(pollT);pollT=setTimeout(pollTick,d)}
 async function pollTick(){
@@ -460,7 +460,7 @@ async function pollTick(){
         entries=next;try{localStorage.setItem('cg-data',JSON.stringify(d));localStorage.setItem('cg-city',CITY)}catch(e){}
         if(st.detail!=null){const i=cur?entries.findIndex(e=>e.section===cur.section&&e.title===cur.title):-1;st.detail=i>=0?i:null;try{history.replaceState({s:st.section,d:st.detail},'')}catch(e){}}
       }
-      pollDelay=10000;
+      pollDelay=30000;
     }else pollDelay=Math.min(pollDelay*2,120000);
     if((dataChanged||hubChanged)&&!st.prayers&&!st.nd){const y=window.scrollY;render();window.scrollTo(0,y)}
   }catch(e){pollDelay=Math.min(pollDelay*2,120000)}
@@ -525,7 +525,7 @@ render();
     }finally{mo.observe(root,{childList:true,subtree:true,characterData:true})}}
   run();
 })();
-reload();schedulePoll(10000);
+reload();schedulePoll(30000);
 let waitingSW=null,reloading=false;
 function showUpdateBanner(){if(document.getElementById('updb'))return;const d=document.createElement('button');d.id='updb';d.textContent='فيه تحديث جديد، اضغط للتحديث';d.onclick=()=>{if(waitingSW)waitingSW.postMessage('skipWaiting')};document.body.appendChild(d)}
 if('serviceWorker' in navigator){
