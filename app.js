@@ -307,8 +307,10 @@ function renderNewsDetail(){
   const {k,i}=st.nd,x=(hub[k]||[])[i];
   if(!x){st.nd=null;return render()}
   let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${k==='news'?'خبر من القرية':'عرض من القرية'}</h1></header><main>`;
-  h+=`<article class="nw full ${k}"><span class="nt">${k==='news'?'📰 خبر':'🏷️ عرض'}</span><h3>${esc(x.title)}</h3>${x.date?`<small>${esc(x.date)}</small>`:''}${x.image?`<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">`:''}${x.body?`<p>${esc(x.body)}</p>`:''}${x.phone?`<a class="btn f" href="${esc(telHref(x.phone))}">📞 ${esc(x.phone)}</a>`:''}</article>`;
-  h+='</main>'+nav();$.innerHTML=h;bind()}
+  h+=`<article class="nw full ${k}"><span class="nt">${k==='news'?'📰 خبر':'🏷️ عرض'}</span><h3>${esc(x.title)}</h3>${x.date?`<small>${esc(x.date)}</small>`:''}${x.image?`<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">`:''}${x.body?`<p>${esc(x.body)}</p>`:''}${x.phone?`<a class="btn f" href="${esc(telHref(x.phone))}">📞 ${esc(x.phone)}</a>`:''}<button class="btn o" id="shn">📤 مشاركة</button></article>`;
+  h+='</main>'+nav();$.innerHTML=h;bind();
+  const shn=document.getElementById('shn');if(shn)shn.onclick=()=>shareItem(k,x)}
+async function shareItem(k,x){const body=String(x.body||'').trim();const txt=(k==='news'?'📰 ':'🏷️ ')+x.title+(body?'\n'+(body.length>240?body.slice(0,240).trim()+'...':body):'')+(x.phone?'\n📞 '+x.phone:'')+'\n\n'+CITY;if(navigator.share){try{await navigator.share({title:x.title,text:txt,url:APP_LINK})}catch(_){}}else{try{await navigator.clipboard.writeText(txt+'\n'+APP_LINK);toast('اتنسخ الخبر مع لينك التطبيق')}catch(_){toast(APP_LINK)}}}
 function render(){
   if(st.prayers)return renderPrayers();
   if(st.nd)return renderNewsDetail();
