@@ -117,6 +117,8 @@ const ALIASES={
 const norm=s=>String(s||'').toLowerCase().trim().replace(/[أإآٱ]/g,'ا').replace(/[ىی]/g,'ي').replace(/ة/g,'ه').replace(/[ـ\u064B-\u065F]/g,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const slug=s=>norm(s).replace(/[^\u0621-\u064Aa-z0-9\s-]/g,'').trim().replace(/[\s-]+/g,'-');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// يحوّل أي لينك مشاركة من جوجل درايف لصيغة الصورة الشغالة
+const fixPhoto=u=>{u=String(u||'').trim();if(!/drive\.google\.com|drive\.usercontent\.google\.com/.test(u))return u;const m=u.match(/[-\w]{25,}/);return m?'https://drive.google.com/thumbnail?id='+m[0]+'&sz=w1000':u};
 function parseCsv(t){const rows=[];let row=[],c='',q=false;
   for(let i=0;i<t.length;i++){const ch=t[i];
     if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
@@ -269,7 +271,7 @@ function hubFromCsv(csv){
   const out=[];
   rows.slice(1).forEach((r,i)=>{const title=g(r,'title');if(!title)return;
     if(['false','no','لا','0','غير نشط','مخفي'].includes(g(r,'active').toLowerCase()))return;
-    const d=g(r,'date');out.push({title,body:g(r,'body'),date:d,ts:parseHubDate(d),phone:g(r,'phone'),image:g(r,'image').split(/[\n|,]+/)[0].trim(),i})});
+    const d=g(r,'date');out.push({title,body:g(r,'body'),date:d,ts:parseHubDate(d),phone:g(r,'phone'),image:fixPhoto(g(r,'image').split(/[\n|,]+/)[0]),i})});
   if(out.some(x=>x.ts!=null))out.sort((a,b)=>(b.ts??-1)-(a.ts??-1)||a.i-b.i);
   return out}
 async function loadHub(){
@@ -410,7 +412,7 @@ function renderDetail(e){
   const S=SECTIONS[e.section];
   let wa=e.whatsapp?e.whatsapp.replace(/[^\d]/g,''):'';if(/^0?1[0125]\d{8}$/.test(wa))wa='20'+wa.replace(/^0/,'');
   let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${S.label}</h1></header><main>`;
-  const urls=String(e.image||'').split(/[\n|,]+/).map(x=>x.trim()).filter(Boolean);
+  const urls=String(e.image||'').split(/[\n|,]+/).map(x=>fixPhoto(x)).filter(Boolean);
   const isPlace=e.section==='places';
   const full=String(e.description||'').trim();
   const isLong=isPlace&&(full.length>120||full.includes('\n'));
