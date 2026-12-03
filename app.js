@@ -250,8 +250,8 @@ function card(e){const i=entries.indexOf(e);const S=SECTIONS[e.section];
 function telHref(p){let d=String(p).replace(/[^\d+]/g,'');if(/^20\d{10}$/.test(d))d='+'+d;else if(/^1[0125]\d{8}$/.test(d))d='+20'+d;return 'tel:'+d}
 function infoRow(icon,label,val,ph){return `<div class="info"><span class="i">${icon}</span><div><small>${label}</small><div class="${ph?'ph':''}">${esc(val)}</div></div></div>`}
 function nav(){
-  const sel=st.hub?4:st.section==='rides'||st.section==='tukTuks'?1:st.section==='contacts'?2:st.section==='places'?3:0;
-  const t=[['🏠','الرئيسية',null],['🚌','المواصلات','rides'],['📞','أرقام مهمة','contacts'],['📍','عن قريتنا','places'],['📰','أخبار وعروض','hub']];
+  const sel=st.hub?4:st.section==='services'?1:st.section==='rides'||st.section==='tukTuks'?-1:st.section==='contacts'?2:st.section==='places'?3:0;
+  const t=[['🏠','الرئيسية',null],['🛎️','خدمات قريتنا','services'],['📞','أرقام مهمة','contacts'],['📍','عن قريتنا','places'],['📰','أخبار وعروض','hub']];
   return `<nav><div class="in">${t.map((x,i)=>`<button class="${i===sel?'on':''}" data-n="${x[2]||''}"><span>${x[0]}</span>${x[1]}</button>`).join('')}</div></nav>`}
 
 // ====== أخبار وعروض ======
