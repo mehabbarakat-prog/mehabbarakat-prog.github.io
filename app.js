@@ -340,7 +340,7 @@ function render(){
     const tiles={...SECTIONS,hub:{label:'أخبار وعروض',sub:'آخر الأخبار والعروض',icon:'📰',tint:'#F4E3C8'}};
     h+='<h2>الأقسام</h2><div class="grid">'+TILE_ORDER.map(k=>{const s=tiles[k];return `<button class="sec" data-s="${k}"><span class="i" style="background:${s.tint}">${s.icon}</span><b>${s.label}</b><span class="sub">${s.sub}</span></button>`}).join('')+'</div>';
     h+=newsBarHtml();
-    h+=`<div class="row" style="margin-top:20px"><h2>من قريتنا</h2></div><div class="photos"><img class="wide" src="assets/village.jpg" alt="منظر من قريتنا"><img src="assets/skyline.jpg" alt="ميت عفيف والمئذنة"><img src="assets/mosque.jpg" alt="صلاة في ساحة الجامع"><img src="assets/road.jpg" alt="الطريق إلى ميت عفيف"><img src="assets/eid.jpg" alt="صلاة العيد في القرية"></div>`;
+    h+=`<div class="row" style="margin-top:20px"><h2>من قريتنا</h2></div><div class="photos"><img class="wide" src="assets/village.jpg" alt="منظر من قريتنا"><img src="assets/skyline.jpg" alt="ميت عفيف والمئذنة"><img src="assets/mosque.jpg" alt="صلاة في ساحة الجامع"><img src="assets/dua.jpg" alt="اللهم احفظ ميت عفيف وأهلها" style="object-fit:contain"><img src="assets/eid.jpg" alt="صلاة العيد في القرية"></div>`;
   }else{
     if(sec==='places')h+=`<div class="applink"><span>🔗 لينك التطبيق المختصر</span><b dir="ltr">${APP_LINK}</b><button class="btn o" id="sh2">📤 مشاركة التطبيق</button></div><div class="applink"><span>تابعنا وتواصل معنا</span><a class="fblink" href="https://www.facebook.com/share/1A3P2eHvvK/" target="_blank" rel="noopener">${FB_SVG} قريتنا ميت عفيف</a><a class="walink" href="https://chat.whatsapp.com/KvXH5Jd3zgKDuHu7PAGsho" target="_blank" rel="noopener">${WA_SVG} جروب واتساب قريتنا ميت عفيف</a></div>`;
     if(sec==='places')h+=aboutBlock();
