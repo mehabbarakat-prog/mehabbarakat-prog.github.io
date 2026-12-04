@@ -243,9 +243,12 @@ window.addEventListener('popstate',e=>{const s=e.state||{s:null,d:null};st.secti
 history.replaceState({s:null,d:null},'');
 // ====== تثبيت التطبيق ======
 let deferredPrompt=null;
+// إحصاء بسيط: GoatCounter events. لو السكربت لسه محمّلش، الحدث بيتحفظ في طابور ويتفرّغ بعد التحميل.
+function gcEvent(p,t){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:p,title:t,event:true});else (window.__gcq=window.__gcq||[]).push([p,t])}catch(e){}}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;render()});
-window.addEventListener('appinstalled',()=>{deferredPrompt=null;render()});
+window.addEventListener('appinstalled',()=>{deferredPrompt=null;gcEvent('install-done','تثبيت التطبيق');render()});
 function isStandalone(){return(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+if(isStandalone()){try{if(!sessionStorage.getItem('sa')){sessionStorage.setItem('sa','1');gcEvent('app-standalone','فتح التطبيق المثبت')}}catch(e){}}
 // ====== العرض ======
 function card(e){const i=entries.indexOf(e);const S=SECTIONS[e.section];
   return `<div class="card" data-d="${i}"><div class="ci">${S.icon}</div><div class="tx"><b>${esc(e.title)}</b><small>${esc(e.section==='trades'?([e.description,e.location].filter(Boolean).join(' • ')||S.label):(e.section==='contacts'?(e.description||''):e.section==='shops'?([e.category,e.location].filter(Boolean).join(' • ')||S.label):e.section==='services'?([e.category,e.route||e.location].filter(Boolean).join(' • ')||S.label):(e.route||e.location||S.label)))}</small></div><div class="ch">‹</div></div>`}
@@ -359,8 +362,9 @@ function bind(){
   const bk=document.getElementById('back');if(bk)bk.onclick=()=>history.back();
   const rf=document.getElementById('rf');if(rf)rf.onclick=reload;
   const ins=document.getElementById('ins');if(ins)ins.onclick=async()=>{
+    gcEvent('install-tap','ضغط تحميل التطبيق');
     if(deferredPrompt){try{deferredPrompt.prompt();await deferredPrompt.userChoice}catch(_){}deferredPrompt=null;render()}
-    else{st.installHelp=!st.installHelp;render()}};
+    else{gcEvent('install-help','شرح التثبيت اليدوي');st.installHelp=!st.installHelp;render()}};
   const sh=document.getElementById('sh');if(sh)sh.onclick=shareApp;
   const sh2=document.getElementById('sh2');if(sh2)sh2.onclick=shareApp;
   const prc=document.getElementById('prc');if(prc)prc.onclick=()=>{st.prayers=true;history.pushState({p:1},'');render();window.scrollTo(0,0)};
