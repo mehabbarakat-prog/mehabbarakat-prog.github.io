@@ -92,6 +92,7 @@ nav button.on span{background:linear-gradient(135deg,var(--navy2),var(--navy))}
 .aboutv h2{font-size:17px;margin:0 0 8px;color:var(--navy)}
 .aboutv p{margin:0 0 8px;font-size:14px;line-height:1.9;color:#33404F}
 .aboutv p:last-child{margin-bottom:0}
+.aboutv .yimg{width:100%;height:auto;display:block;border-radius:12px;margin:0 0 12px;border:1px solid var(--line)}
 .prhead{margin-bottom:14px}
 .prhead .hj{font-size:15px;font-weight:800;color:var(--navy);margin-bottom:4px}
 .prhead .loc{font-size:12px;color:#5D6B7A}

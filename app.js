@@ -62,6 +62,12 @@ function cdString(n){const now=new Date();const base=new Date(now);base.setHours
   return 'متبقي '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')}
 function prayerCard(){const n=nextPrayer();return `<button class="prc" id="prc"><small>🕌 مواقيت الصلاة</small><div class="nx"><b id="prc-name">الصلاة الجاية: ${n.label}</b><span class="tm" id="prc-time">${fmtT(n.h)}</span></div><div class="cd" id="prc-cd"></div></button>`}
 function aboutBlock(){return `<div class="aboutv"><h2>نبذة عن القرية</h2>${ABOUT_VILLAGE.map(p=>`<p>${p}</p>`).join('')}</div>`}
+const YOUTH_TEXT=[
+'#قريتنا_ميت_عفيف كلمة شكر وعرفان لهذا الجيل الرائع جيل رابطة شباب ميت عفيف – نواة العمل الجماعي والخدمي بالقرية حيث تبلورت اهدافهم الي الحفاظ على روابط أهل البلد ووحدتهم ككيان واحد ..',
+'أسرة واحدة وخدمة البلدة بما يحقق لها الرقي والنهضة ومستقبل أفضل',
+'تحيه شكر وتقدير للجميع'];
+function youthBlock(){return `<div class="aboutv youth"><h2>رابطة شباب ميت عفيف</h2><img class="yimg" src="assets/youth.jpg" alt="رابطة شباب ميت عفيف">${YOUTH_TEXT.map(p=>`<p>${p}</p>`).join('')}</div>`}
+
 function renderPrayers(){
   const t=prayerTimes(new Date());
   let hijri='';try{hijri=new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date())}catch(e){}
@@ -343,7 +349,7 @@ function render(){
     h+=`<div class="row" style="margin-top:20px"><h2>من قريتنا</h2></div><div class="photos"><img class="wide" src="assets/village.jpg" alt="منظر من قريتنا"><img src="assets/skyline.jpg" alt="ميت عفيف والمئذنة"><img src="assets/mosque.jpg" alt="صلاة في ساحة الجامع"><img src="assets/dua.jpg" alt="اللهم احفظ ميت عفيف وأهلها" style="object-fit:contain"><img src="assets/eid.jpg" alt="صلاة العيد في القرية"></div>`;
   }else{
     if(sec==='places')h+=`<div class="applink"><span>🔗 لينك التطبيق المختصر</span><b dir="ltr">${APP_LINK}</b><button class="btn o" id="sh2">📤 مشاركة التطبيق</button></div><div class="applink"><span>تابعنا وتواصل معنا</span><a class="fblink" href="https://www.facebook.com/share/1A3P2eHvvK/" target="_blank" rel="noopener">${FB_SVG} قريتنا ميت عفيف</a><a class="walink" href="https://chat.whatsapp.com/KvXH5Jd3zgKDuHu7PAGsho" target="_blank" rel="noopener">${WA_SVG} جروب واتساب قريتنا ميت عفيف</a></div>`;
-    if(sec==='places')h+=aboutBlock();
+    if(sec==='places')h+=aboutBlock()+youthBlock();
     if(!sec)h+='<h2>نتائج البحث</h2>';
     if(!results.length)h+=`<p class="empty">${st.query?'مفيش نتائج للكلمة دي. جرّب اسم أو منطقة تانية.':(sec==='shops'&&st.shopTab==='pharm'?'لسه مفيش صيدليات مضافة.<br>أول ما تتضاف صيدلية هتظهر هنا.':sec==='trades'?'لسه مفيش أصحاب مهن مضافين.<br>أول ما يتضاف أسطى هيظهر هنا.':'لسه مفيش بيانات متاحة في القسم ده.')}</p>`;
     h+=results.map(card).join('');
