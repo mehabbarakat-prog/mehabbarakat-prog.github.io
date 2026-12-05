@@ -325,7 +325,6 @@ function startGallery(){
   tiles.forEach((t,k)=>{
     let i=k%ph.length;
     t.src=ph[i];t.dataset.i=i;t.classList.add('gready');
-    t.onclick=()=>openPhoto(ph[+t.dataset.i]);
     const step=()=>{
       if(!document.body.contains(t))return;
       // اختار الصورة الجاية بحيث متبقاش ظاهرة في مربع تاني في نفس اللحظة
@@ -339,6 +338,10 @@ function startGallery(){
       pre.src=next};
     const start=setTimeout(()=>{if(document.body.contains(t))window._galT.push(setInterval(step,2000))},k*650);
     window._galT.push(start)})}
+function bindPhotoTaps(){
+  document.querySelectorAll('.photos img:not(.wide)').forEach(im=>{
+    im.onclick=()=>openPhoto(im.currentSrc||im.src);
+    im.style.cursor='zoom-in'})}
 function openPhoto(src){
   const d=document.createElement('div');d.className='pview';
   d.innerHTML=`<img src="${esc(src)}" alt=""><button class="px" aria-label="إغلاق">✕</button>`;
@@ -439,7 +442,7 @@ function render(){
   const focus=document.activeElement&&document.activeElement.id==='q';
   $.innerHTML=h;
   bind();startNewsBar();
-  if(home)startGallery();else stopGallery();
+  if(home){startGallery();bindPhotoTaps()}else stopGallery();
   if(focus){const q=document.getElementById('q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 function bind(){
   $.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{st.shopTab=b.dataset.sh;render()});
