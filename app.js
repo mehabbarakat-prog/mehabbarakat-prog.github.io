@@ -336,7 +336,7 @@ function startGallery(){
       pre.onload=()=>{if(!document.body.contains(t))return;i=j;t.src=next;t.dataset.i=i};
       pre.onerror=()=>{i=j};
       pre.src=next};
-    const start=setTimeout(()=>{if(document.body.contains(t))window._galT.push(setInterval(step,2000))},k*650);
+    const start=setTimeout(()=>{if(document.body.contains(t))window._galT.push(setInterval(step,3000))},k*650);
     window._galT.push(start)})}
 // كل صورة في التطبيق بتتكبر بالدوس — ماعدا الشعارات والأيقونات
 function canEnlarge(im){
