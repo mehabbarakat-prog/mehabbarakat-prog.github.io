@@ -61,7 +61,8 @@ function cdString(n){const now=new Date();const base=new Date(now);base.setHours
   let s=Math.max(0,Math.floor((target-now)/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;
   return 'متبقي '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')}
 function prayerCard(){const n=nextPrayer();return `<button class="prc" id="prc"><small>🕌 مواقيت الصلاة</small><div class="nx"><b id="prc-name">الصلاة الجاية: ${n.label}</b><span class="tm" id="prc-time">${fmtT(n.h)}</span></div><div class="cd" id="prc-cd"></div></button>`}
-function aboutBlock(){return `<div class="aboutv"><h2>نبذة عن القرية</h2>${ABOUT_VILLAGE.map(p=>`<p>${p}</p>`).join('')}</div>`}
+function aboutBlock(){return `<div class="aboutv"><h2>نبذة عن القرية</h2>${aboutCovers.map(u=>`<img class="cimg" src="${esc(u)}" alt="ميت عفيف" loading="lazy">`).join('')}${ABOUT_VILLAGE.map(p=>`<p>${p}</p>`).join('')}</div>`}
+let aboutCovers=[];
 const YOUTH_TEXT=[
 '#قريتنا_ميت_عفيف كلمة شكر وعرفان لهذا الجيل الرائع جيل رابطة شباب ميت عفيف – نواة العمل الجماعي والخدمي بالقرية حيث تبلورت اهدافهم الي الحفاظ على روابط أهل البلد ووحدتهم ككيان واحد ..',
 'أسرة واحدة وخدمة البلدة بما يحقق لها الرقي والنهضة ومستقبل أفضل',
@@ -184,12 +185,15 @@ function entriesFromCsv(csv,def){
   grouped.forEach(e=>{if(e.drivers&&e.drivers.length===1&&!e.drivers[0].phone2){e.driver=e.drivers[0].name;e.phone=e.drivers[0].phone;delete e.drivers}else if(e.drivers){delete e.driver;delete e.phone;if(!e.drivers.length)delete e.drivers}});
   return grouped}
 function aboutFromCsv(csv){
-  const rows=parseCsv(csv);let city,intro;
+  const rows=parseCsv(csv);let city,intro;const covers=[];
   for(const r of rows){if(r.length<2)continue;
     const k=norm(r[0]),v=String(r[1]||'').trim();if(!v)continue;
     if(k===norm('city_name'))city=v;
-    if(k===norm('intro'))intro=v}
-  return{city,intro}}
+    if(k===norm('intro'))intro=v;
+    // صور تبويب about: كل سطر مفتاحه cover_image (أو image/photo) بيتعرض في «عن قريتنا»
+    if(['cover_image','cover','image','photo','صور','صورة'].includes(k)){
+      const u=fixPhoto(v.split(/[\n|,]+/)[0]);if(u&&isImgUrl(u)&&!covers.includes(u))covers.push(u)}}
+  return{city,intro,covers}}
 let FAILS=0;
 async function fetchTab(tab){
   const url='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:csv&headers=1&sheet='+encodeURIComponent(tab);
@@ -209,6 +213,7 @@ async function loadFromSheet(){
   for(const name of ABOUT_TABS){
     const csv=await fetchTab(name);if(csv==null)continue;
     const a=aboutFromCsv(csv);
+    if(a.covers&&a.covers.length)aboutCovers=a.covers;
     if(a.city){CITY=a.city;document.title=a.city}
     if(a.intro){const i=loaded.findIndex(e=>e.section==='places');loaded.splice(i<0?loaded.length:i,0,{section:'places',title:'نبذة عن قريتنا',description:a.intro})}
     break;
