@@ -61,8 +61,7 @@ function cdString(n){const now=new Date();const base=new Date(now);base.setHours
   let s=Math.max(0,Math.floor((target-now)/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;
   return 'متبقي '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')}
 function prayerCard(){const n=nextPrayer();return `<button class="prc" id="prc"><small>🕌 مواقيت الصلاة</small><div class="nx"><b id="prc-name">الصلاة الجاية: ${n.label}</b><span class="tm" id="prc-time">${fmtT(n.h)}</span></div><div class="cd" id="prc-cd"></div></button>`}
-function aboutBlock(){return `<div class="aboutv"><h2>نبذة عن القرية</h2>${aboutCovers.map(u=>`<img class="cimg" src="${esc(u)}" alt="ميت عفيف" loading="lazy">`).join('')}${ABOUT_VILLAGE.map(p=>`<p>${p}</p>`).join('')}</div>`}
-let aboutCovers=[];
+function aboutBlock(){return `<div class="aboutv"><h2>نبذة عن القرية</h2>${ABOUT_VILLAGE.map(p=>`<p>${p}</p>`).join('')}</div>`}
 const YOUTH_TEXT=[
 '#قريتنا_ميت_عفيف كلمة شكر وعرفان لهذا الجيل الرائع جيل رابطة شباب ميت عفيف – نواة العمل الجماعي والخدمي بالقرية حيث تبلورت اهدافهم الي الحفاظ على روابط أهل البلد ووحدتهم ككيان واحد ..',
 'أسرة واحدة وخدمة البلدة بما يحقق لها الرقي والنهضة ومستقبل أفضل',
@@ -213,9 +212,8 @@ async function loadFromSheet(){
   for(const name of ABOUT_TABS){
     const csv=await fetchTab(name);if(csv==null)continue;
     const a=aboutFromCsv(csv);
-    if(a.covers&&a.covers.length)aboutCovers=a.covers;
     if(a.city){CITY=a.city;document.title=a.city}
-    if(a.intro){const i=loaded.findIndex(e=>e.section==='places');loaded.splice(i<0?loaded.length:i,0,{section:'places',title:'نبذة عن قريتنا',description:a.intro})}
+    if(a.intro||(a.covers&&a.covers.length)){const i=loaded.findIndex(e=>e.section==='places');loaded.splice(i<0?loaded.length:i,0,{section:'places',title:'نبذة عن قريتنا',description:a.intro||'',_covers:a.covers||[]})}
     break;
   }
   return loaded}
@@ -318,6 +316,18 @@ async function loadGallery(){
   const list=galFromCsv(csv);
   if(list){gal=list;try{localStorage.setItem('cg-gal',JSON.stringify(gal))}catch(e){}}}
 function galPhotos(){return Array.isArray(gal)?gal.filter(Boolean):[]}
+function stopCoverFlip(){if(window._covT){clearInterval(window._covT);window._covT=null}}
+function startCoverFlip(){
+  stopCoverFlip();
+  const im=document.getElementById('covimg'),list=window._covList||[];
+  if(!im||list.length<2)return;
+  let i=0;
+  window._covT=setInterval(()=>{
+    if(!document.body.contains(im)){stopCoverFlip();return}
+    const next=(i+1)%list.length,pre=new Image();
+    pre.onload=()=>{if(!document.body.contains(im))return;i=next;im.src=list[i]};
+    pre.onerror=()=>{i=next};
+    pre.src=list[next]},3000)}
 function rotTile(k,src,alt){return `<img class="rot" data-rot="${k}" src="${src}" alt="${esc(alt)}">`}
 function stopGallery(){if(window._galT){window._galT.forEach(id=>{clearInterval(id);clearTimeout(id)});window._galT=[]}}
 function startGallery(){
@@ -458,7 +468,7 @@ function render(){
   h+='</main>'+nav();
   const focus=document.activeElement&&document.activeElement.id==='q';
   $.innerHTML=h;
-  bind();startNewsBar();
+  bind();startNewsBar();startCoverFlip();
   if(home)startGallery();else stopGallery();
   if(focus){const q=document.getElementById('q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 function bind(){
@@ -533,7 +543,10 @@ function renderDetail(e){
   if(isLong){const m=full.split(/[.!؟?\n]/)[0].trim();strip=m.length>110?m.slice(0,110).replace(/\s+\S*$/,'')+'…':m}
   const cap=`<div class="cap"><h3>${esc(e.title)}</h3>${strip?`<p>${esc(strip)}</p>`:''}</div>`;
   const one=img=>`<img src="${esc(img)}" alt="${esc(e.title)}" loading="lazy" onerror="this.closest('.dhero').classList.add('noimg');this.remove()">`;
-  if(isPlace&&urls.length>1){
+  const cov=(e._covers||[]).filter(Boolean);window._covList=cov;
+  if(cov.length){
+    h+=`<div class="dhero" id="dh" style="background:${S.tint}"><div class="covbox"><img id="covimg" src="${esc(cov[0])}" alt="${esc(e.title)}" loading="lazy"></div><div class="ov"></div><div class="ph">${S.icon}</div>${cap}</div>`;
+  }else if(isPlace&&urls.length>1){
     h+=`<div class="dhero" id="dh" style="background:${S.tint}">${albumHtml(urls,e.title)}<div class="ov"></div><div class="ph">${S.icon}</div>${cap}</div>`;
   }else if(isPlace&&!urls.length){
     h+=`<div class="dhero noimg" id="dh" style="background:${S.tint}"><div class="ov"></div><div class="ph">${S.icon}</div>${cap}</div>`;
@@ -551,7 +564,7 @@ function renderDetail(e){
   if(!e.drivers&&(e.section!=='places'||e.phone))h+=infoRow('📞','رقم التواصل',e.phone||'هيتضاف بعد التحقق',!!e.phone);
   if(!e.drivers&&e.phone)h+=`<a class="btn f" href="${esc(telHref(e.phone))}">📞 اتصل الآن</a><button class="btn o" id="cp">⧉ نسخ الرقم</button>`;
   if(wa)h+=`<a class="btn o" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 تواصل عبر واتساب</a>`;
-  h+='</main>';$.innerHTML=h;
+  h+='</main>';$.innerHTML=h;startCoverFlip();
   document.getElementById('back').onclick=()=>history.back();
   if(isPlace)setMapBtn(e,isLong?full:'');
   if(isPlace){const dh=document.getElementById('dh');if(dh){if(urls.length>1)bindAlbum(dh);else if(!urls.length)probePlace(dh,e)}}
