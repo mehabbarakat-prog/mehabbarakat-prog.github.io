@@ -221,7 +221,7 @@ function matches(e,text){
 let entries=BUNDLED;
 try{const c=JSON.parse(localStorage.getItem('cg-data')||'null');if(Array.isArray(c)&&c.length)entries=c}catch(e){}
 try{const c=localStorage.getItem('cg-city');if(c){CITY=c;document.title=c}}catch(e){}
-let st={shopTab:'all',hub:null,nd:null,section:null,query:'',loading:false,detail:null,installHelp:false,prayers:false};
+let st={shopTab:'all',hub:null,nd:null,section:null,query:'',loading:false,detail:null,installHelp:false,prayers:false,dlmiss:false};
 const $=document.getElementById('app');
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
 async function shareApp(){const d={title:CITY,text:'دليل '+CITY+' - خدمات القرية في تطبيق واحد',url:APP_LINK};if(navigator.share){try{await navigator.share(d)}catch(_){}}else{try{await navigator.clipboard.writeText(APP_LINK);toast('اتنسخ لينك التطبيق')}catch(_){toast(APP_LINK)}}}
@@ -238,10 +238,10 @@ async function reload(){
   const d=await loadFromSheet();
   if(d){entries=withExtras(d);try{localStorage.setItem('cg-data',JSON.stringify(d));localStorage.setItem('cg-city',CITY)}catch(e){}}
   else{entries=withExtras(entries);toast('تعذّر تحديث البيانات، بنعرض آخر نسخة محفوظة')}
-  st.loading=false;render()}
+  st.loading=false;render();if(!openDeepLink())deepLinkMissing()}
 function go(section,push=true){
   st.hub=section==='hub'?(st.hub||'news'):null;if(section==='hub')section=null;st.nd=null;
-  st.section=section;st.shopTab='all';st.query='';st.detail=null;st.prayers=false;
+  st.section=section;st.shopTab='all';st.query='';st.detail=null;st.prayers=false;st.dlmiss=false;
   if(push)history.pushState({s:section,d:null,h:st.hub},'');
   render();window.scrollTo(0,0)}
 function openDetail(i){st.detail=i;history.pushState({s:st.section,d:i},'');render();window.scrollTo(0,0)}
@@ -307,11 +307,12 @@ function renderHub(){
   let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>أخبار وعروض</h1><button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
   if(st.loading)h+='<div class="bar"></div>';
   h+=`<div class="seg" role="tablist"><button role="tab" aria-selected="${k==='news'}" class="${k==='news'?'on':''}" data-h="news">📰 أخبار القرية</button><button role="tab" aria-selected="${k==='offers'}" class="${k==='offers'?'on':''}" data-h="offers">🏷️ عروض القرية</button></div>`;
+  if(st.dlmiss)h+='<p class="empty dlmiss">الخبر أو العرض ده مش متاح دلوقتي — يمكن اتشال أو اتغير عنوانه.</p>';
   if(!list.length)h+=`<p class="empty">${k==='news'?'مفيش أخبار دلوقتي.<br>أول ما يتضاف خبر جديد هيظهر هنا.':'مفيش عروض دلوقتي.<br>أول ما يتضاف عرض جديد هيظهر هنا.'}</p>`;
   h+=list.map((x,i)=>`<button class="nw tap" data-ni="${i}"><h3>${esc(x.title)}</h3>${x.date?`<small>${esc(x.date)}</small>`:''}${x.body?`<p class="pv">${esc(x.body)}</p>`:''}<span class="nch">‹</span></button>`).join('');
   h+='</main>'+nav();
   $.innerHTML=h;bind();
-  $.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{st.hub=b.dataset.h;history.replaceState({s:null,d:null,h:st.hub},'');render();window.scrollTo(0,0)});
+  $.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{st.hub=b.dataset.h;st.dlmiss=false;history.replaceState({s:null,d:null,h:st.hub},'');render();window.scrollTo(0,0)});
   $.querySelectorAll('[data-ni]').forEach(b=>b.onclick=()=>{st.nd={k,i:+b.dataset.ni};history.pushState({s:null,d:null,h:st.hub,n:st.nd},'');render();window.scrollTo(0,0)});
 }
 function renderNewsDetail(){
@@ -321,7 +322,30 @@ function renderNewsDetail(){
   h+=`<article class="nw full ${k}"><span class="nt">${k==='news'?'📰 خبر':'🏷️ عرض'}</span><h3>${esc(x.title)}</h3>${x.date?`<small>${esc(x.date)}</small>`:''}${x.image?`<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">`:''}${x.body?`<p>${esc(x.body)}</p>`:''}${x.phone?`<a class="btn f" href="${esc(telHref(x.phone))}">📞 ${esc(x.phone)}</a>`:''}<button class="btn o" id="shn">📤 مشاركة</button></article>`;
   h+='</main>'+nav();$.innerHTML=h;bind();
   const shn=document.getElementById('shn');if(shn)shn.onclick=()=>shareItem(k,x)}
-async function shareItem(k,x){const body=String(x.body||'').trim();const txt=(k==='news'?'📰 ':'🏷️ ')+x.title+(body?'\n'+(body.length>240?body.slice(0,240).trim()+'...':body):'')+(x.phone?'\n📞 '+x.phone:'')+'\n\n'+CITY;if(navigator.share){try{await navigator.share({title:x.title,text:txt,url:APP_LINK})}catch(_){}}else{try{await navigator.clipboard.writeText(txt+'\n'+APP_LINK);toast('اتنسخ الخبر مع لينك التطبيق')}catch(_){toast(APP_LINK)}}}
+// ====== لينكات مباشرة لخبر أو عرض ======
+// كل خبر/عرض ليه معرّف ثابت مشتق من عنوانه، فاللينك بيفتح العنصر نفسه على طول
+const SITE_URL=(location.origin+location.pathname).replace(/index\.html$/,'');
+function itemId(k,x){const s=norm(x.title||'');let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return k.charAt(0)+Math.abs(h).toString(36)}
+function itemUrl(k,x){return SITE_URL+'?i='+itemId(k,x)}
+function findItem(id){if(!id)return null;for(const k of ['news','offers']){const a=hub[k]||[];for(let i=0;i<a.length;i++)if(itemId(k,a[i])===id)return{k,i}}return null}
+function deepId(){try{return new URLSearchParams(location.search).get('i')||''}catch(e){return ''}}
+let _deepDone='';
+function openDeepLink(){
+  const id=deepId();if(!id||_deepDone===id)return false;
+  const f=findItem(id);if(!f)return false;
+  _deepDone=id;
+  st.nd={k:f.k,i:f.i};st.hub=null;st.section=null;st.detail=null;st.prayers=false;
+  history.replaceState({s:null,d:null,h:f.k},'');
+  history.pushState({s:null,d:null,h:f.k,n:st.nd},'');
+  render();window.scrollTo(0,0);return true}
+function deepLinkMissing(){
+  const id=deepId();if(!id||_deepDone===id||findItem(id))return false;
+  _deepDone=id;
+  st.hub='news';st.section=null;st.nd=null;st.detail=null;st.dlmiss=true;
+  history.replaceState({s:null,d:null,h:'news'},'');
+  render();toast('الخبر أو العرض ده مش متاح دلوقتي');return true}
+function shareText(k,x){const body=String(x.body||'').trim();return (k==='news'?'📰 ':'🏷️ ')+x.title+(body?'\n'+(body.length>240?body.slice(0,240).trim()+'...':body):'')+(x.phone?'\n📞 '+x.phone:'')+'\n\n'+CITY}
+async function shareItem(k,x){const url=itemUrl(k,x),txt=shareText(k,x);if(navigator.share){try{await navigator.share({title:x.title,text:txt,url})}catch(_){}}else{try{await navigator.clipboard.writeText(txt+'\n'+url);toast('اتنسخ الخبر مع اللينك')}catch(_){toast(url)}}}
 function render(){
   if(st.prayers)return renderPrayers();
   if(st.nd)return renderNewsDetail();
@@ -542,6 +566,7 @@ render();
     }finally{mo.observe(root,{childList:true,subtree:true,characterData:true})}}
   run();
 })();
+openDeepLink();
 reload();schedulePoll(30000);
 let waitingSW=null,reloading=false;
 function showUpdateBanner(){if(document.getElementById('updb'))return;const d=document.createElement('button');d.id='updb';d.textContent='فيه تحديث جديد، اضغط للتحديث';d.onclick=()=>{if(waitingSW)waitingSW.postMessage('skipWaiting')};document.body.appendChild(d)}
