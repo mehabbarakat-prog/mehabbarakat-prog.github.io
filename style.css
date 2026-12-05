@@ -53,6 +53,12 @@ h2{font-size:20px;margin:0 0 12px;font-weight:800;color:var(--navy)}
 .photos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
 .photos img{width:100%;height:130px;object-fit:cover;border-radius:16px;border:1px solid var(--line);box-shadow:0 2px 6px rgba(14,31,61,.06)}
 .photos img.wide{grid-column:1/-1;height:auto;object-fit:contain}
+.photos img.rot{object-fit:contain;background:#EDEAE2;transition:opacity .23s ease;cursor:zoom-in}
+.photos img.rot.gfade{opacity:0}
+.pview{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(8,14,26,.94);z-index:500;display:flex;align-items:center;justify-content:center;padding:14px}
+.pview img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px}
+.pview .px{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:18px;line-height:1}
+
 .empty{text-align:center;padding:28px 0;color:#5D6B7A}
 .hero{border-radius:22px;padding:20px;margin-bottom:12px;border:1px solid var(--line)}
 .hero .i{font-size:32px}

@@ -235,6 +235,7 @@ async function reload(){
   st.loading=true;render();
   await loadExtras();
   await loadHub();
+  await loadGallery();
   const d=await loadFromSheet();
   if(d){entries=withExtras(d);try{localStorage.setItem('cg-data',JSON.stringify(d));localStorage.setItem('cg-city',CITY)}catch(e){}}
   else{entries=withExtras(entries);toast('تعذّر تحديث البيانات، بنعرض آخر نسخة محفوظة')}
@@ -288,6 +289,62 @@ async function loadHub(){
   for(const k of ['news','offers']){
     for(const name of HUB_TABS[k]){const csv=await fetchTab(name);if(csv==null)continue;const l=hubFromCsv(csv);if(l){res[k]=l;break}}}
   if(res.news||res.offers){hub={news:res.news||hub.news,offers:res.offers||hub.offers};try{localStorage.setItem('cg-hub',JSON.stringify(hub))}catch(e){}}}
+// ====== صور القرية: تبويب في الشيت بيقلّب صور «من قريتنا» ======
+const GAL_TAB='صور القرية';
+const GAL_COLS=['link photos','link','photo','photos','image','image_url','images','رابط','رابط الصورة','لينك','الصورة','صور','صورة'];
+const isImgUrl=u=>/^https?:\/\//i.test(u)&&(/drive\.google\.com|drive\.usercontent\.google\.com|googleusercontent\.com|\.(jpe?g|png|webp|gif|avif)(\?|#|$)|images\.|i\.ibb\.co|imgur\.com/i.test(u));
+let gal=[];
+try{const c=JSON.parse(localStorage.getItem('cg-gal')||'null');if(Array.isArray(c))gal=c}catch(e){}
+function galFromCsv(csv){
+  const rows=parseCsv(csv);if(!rows.length)return null;
+  const header=rows[0].map(norm);
+  if(header.some(h=>h==='category'||h==='name'||h==='phone'))return null;
+  let col=-1;
+  for(const a of GAL_COLS){const i=header.indexOf(norm(a));if(i>=0){col=i;break}}
+  if(col<0)return null;
+  const out=[];
+  rows.slice(1).forEach(r=>{
+    const raw=String(r[col]||'').trim();if(!raw)return;
+    raw.split(/[\n|,]+/).forEach(one=>{const u=fixPhoto(one.trim());if(u&&isImgUrl(u)&&!out.includes(u))out.push(u)})});
+  return out}
+async function loadGallery(){
+  const csv=await fetchTab(GAL_TAB);
+  if(csv==null)return;
+  const list=galFromCsv(csv);
+  if(list){gal=list;try{localStorage.setItem('cg-gal',JSON.stringify(gal))}catch(e){}}}
+function galPhotos(){return Array.isArray(gal)?gal.filter(Boolean):[]}
+function rotTile(k,src,alt){return `<img class="rot" data-rot="${k}" src="${src}" alt="${esc(alt)}">`}
+function stopGallery(){if(window._galT){window._galT.forEach(id=>{clearInterval(id);clearTimeout(id)});window._galT=[]}}
+function startGallery(){
+  stopGallery();
+  const tiles=[...document.querySelectorAll('.photos img.rot')];
+  if(!tiles.length)return;
+  const ph=galPhotos();
+  if(ph.length<2){tiles.forEach(t=>t.classList.remove('rot'));return}
+  window._galT=[];
+  tiles.forEach((t,k)=>{
+    let i=k%ph.length;
+    t.src=ph[i];t.dataset.i=i;t.classList.add('gready');
+    t.onclick=()=>openPhoto(ph[+t.dataset.i]);
+    const step=()=>{
+      if(!document.body.contains(t))return;
+      // اختار الصورة الجاية بحيث متبقاش ظاهرة في مربع تاني في نفس اللحظة
+      const used=tiles.filter(o=>o!==t).map(o=>+o.dataset.i);
+      let j=(i+1)%ph.length,guard=0;
+      while(used.includes(j)&&guard++<ph.length)j=(j+1)%ph.length;
+      const next=ph[j];if(!next)return;
+      const pre=new Image();
+      pre.onload=()=>{if(!document.body.contains(t))return;i=j;t.src=next;t.dataset.i=i};
+      pre.onerror=()=>{i=j};
+      pre.src=next};
+    const start=setTimeout(()=>{if(document.body.contains(t))window._galT.push(setInterval(step,2000))},k*650);
+    window._galT.push(start)})}
+function openPhoto(src){
+  const d=document.createElement('div');d.className='pview';
+  d.innerHTML=`<img src="${esc(src)}" alt=""><button class="px" aria-label="إغلاق">✕</button>`;
+  d.onclick=()=>d.remove();
+  document.body.appendChild(d)}
+
 function hubItems(){return [...(hub.news||[]).map((x,i)=>({k:'news',i,x})),...(hub.offers||[]).map((x,i)=>({k:'offers',i,x}))]}
 function newsBarHtml(){
   const it=hubItems();if(!it.length)return '';
@@ -370,7 +427,7 @@ function render(){
     const tiles={...SECTIONS,hub:{label:'أخبار وعروض',sub:'آخر الأخبار والعروض',icon:'📰',tint:'#F4E3C8'}};
     h+='<h2>الأقسام</h2><div class="grid">'+TILE_ORDER.map(k=>{const s=tiles[k];return `<button class="sec" data-s="${k}"><span class="i" style="background:${s.tint}">${s.icon}</span><b>${s.label}</b><span class="sub">${s.sub}</span></button>`}).join('')+'</div>';
     h+=newsBarHtml();
-    h+=`<div class="row" style="margin-top:20px"><h2>من قريتنا</h2></div><div class="photos"><img class="wide" src="assets/village.jpg" alt="دليل قريتنا ميت عفيف"><img src="assets/skyline.jpg" alt="ميت عفيف والمئذنة"><img src="assets/mosque.jpg" alt="صلاة في ساحة الجامع"><img src="assets/dua.jpg" alt="اللهم احفظ ميت عفيف وأهلها" style="object-fit:contain"><img src="assets/eid.jpg" alt="صلاة العيد في القرية"></div>`;
+    h+=`<div class="row" style="margin-top:20px"><h2>من قريتنا</h2></div><div class="photos"><img class="wide" src="assets/village.jpg" alt="دليل قريتنا ميت عفيف">${rotTile(0,'assets/skyline.jpg','ميت عفيف والمئذنة')}${rotTile(1,'assets/mosque.jpg','صلاة في ساحة الجامع')}${rotTile(2,'assets/dua.jpg','اللهم احفظ ميت عفيف وأهلها')}<img src="assets/eid.jpg" alt="صلاة العيد في القرية"></div>`;
   }else{
     if(sec==='places')h+=`<div class="applink"><span>🔗 لينك التطبيق المختصر</span><b dir="ltr">${APP_LINK}</b><button class="btn o" id="sh2">📤 مشاركة التطبيق</button></div><div class="applink"><span>تابعنا وتواصل معنا</span><a class="fblink" href="https://www.facebook.com/share/1A3P2eHvvK/" target="_blank" rel="noopener">${FB_SVG} قريتنا ميت عفيف</a><a class="walink" href="https://chat.whatsapp.com/KvXH5Jd3zgKDuHu7PAGsho" target="_blank" rel="noopener">${WA_SVG} جروب واتساب قريتنا ميت عفيف</a></div>`;
     if(sec==='places')h+=aboutBlock()+youthBlock();
@@ -382,6 +439,7 @@ function render(){
   const focus=document.activeElement&&document.activeElement.id==='q';
   $.innerHTML=h;
   bind();startNewsBar();
+  if(home)startGallery();else stopGallery();
   if(focus){const q=document.getElementById('q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 function bind(){
   $.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{st.shopTab=b.dataset.sh;render()});
