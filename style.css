@@ -217,3 +217,4 @@ nav button span{width:min(64px,80%)}
 .nogap .nbar .nd>*+*{margin-inline-start:4px}
 .nogap #splash .sp-mid>*+*{margin-top:18px}
 .dhero .ph{top:0;right:0;left:0}
+.photos img:not(.wide),.cover img,.dhero img,.alb .sl img,.nw.full img,.aboutv img{cursor:zoom-in}

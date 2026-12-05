@@ -338,15 +338,26 @@ function startGallery(){
       pre.src=next};
     const start=setTimeout(()=>{if(document.body.contains(t))window._galT.push(setInterval(step,2000))},k*650);
     window._galT.push(start)})}
-function bindPhotoTaps(){
-  document.querySelectorAll('.photos img:not(.wide)').forEach(im=>{
-    im.onclick=()=>openPhoto(im.currentSrc||im.src);
-    im.style.cursor='zoom-in'})}
+// كل صورة في التطبيق بتتكبر بالدوس — ماعدا الشعارات والأيقونات
+function canEnlarge(im){
+  if(!im||!im.getAttribute)return false;
+  if(im.closest('.pview')||im.closest('#splash'))return false;
+  if(im.classList.contains('logo')||im.closest('.ic'))return false;
+  if(im.closest('a,button'))return false;
+  const src=im.currentSrc||im.src||'';return !!src&&!/^data:/.test(src)}
 function openPhoto(src){
   const d=document.createElement('div');d.className='pview';
   d.innerHTML=`<img src="${esc(src)}" alt=""><button class="px" aria-label="إغلاق">✕</button>`;
-  d.onclick=()=>d.remove();
-  document.body.appendChild(d)}
+  const close=()=>{d.remove();document.body.style.overflow=''};
+  d.onclick=close;
+  document.body.appendChild(d);document.body.style.overflow='hidden'}
+let _pt=null;
+document.addEventListener('pointerdown',e=>{_pt={x:e.clientX,y:e.clientY}},true);
+document.addEventListener('click',e=>{
+  const im=e.target&&e.target.closest?e.target.closest('img'):null;
+  if(!im||!canEnlarge(im))return;
+  if(_pt&&(Math.abs(e.clientX-_pt.x)>12||Math.abs(e.clientY-_pt.y)>12))return; // سحب مش دوس
+  openPhoto(im.currentSrc||im.src)},true);
 
 function hubItems(){return [...(hub.news||[]).map((x,i)=>({k:'news',i,x})),...(hub.offers||[]).map((x,i)=>({k:'offers',i,x}))]}
 function newsBarHtml(){
@@ -442,7 +453,7 @@ function render(){
   const focus=document.activeElement&&document.activeElement.id==='q';
   $.innerHTML=h;
   bind();startNewsBar();
-  if(home){startGallery();bindPhotoTaps()}else stopGallery();
+  if(home)startGallery();else stopGallery();
   if(focus){const q=document.getElementById('q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 function bind(){
   $.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{st.shopTab=b.dataset.sh;render()});
