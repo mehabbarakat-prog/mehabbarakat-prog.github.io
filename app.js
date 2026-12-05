@@ -560,11 +560,13 @@ async function pollTick(){
   if(document.hidden||st.loading||pollBusy||Date.now()-lastTouch>30*60000){schedulePoll(pollDelay);return}
   pollBusy=true;
   try{
-    const f0=FAILS,hubBefore=JSON.stringify(hub);
+    const f0=FAILS,hubBefore=JSON.stringify(hub),galBefore=JSON.stringify(gal);
     await loadHub();
+    await loadGallery();
     const d=await loadFromSheet();
     const ok=d&&FAILS===f0;
     const hubChanged=JSON.stringify(hub)!==hubBefore;
+    const galChanged=JSON.stringify(gal)!==galBefore; // صور جديدة في تبويب «صور القرية»
     let dataChanged=false;
     if(ok){
       const next=withExtras(d);
@@ -576,7 +578,7 @@ async function pollTick(){
       }
       pollDelay=30000;
     }else pollDelay=Math.min(pollDelay*2,120000);
-    if((dataChanged||hubChanged)&&!st.prayers&&!st.nd){const y=window.scrollY;render();window.scrollTo(0,y)}
+    if((dataChanged||hubChanged||galChanged)&&!st.prayers&&!st.nd){const y=window.scrollY;render();window.scrollTo(0,y)}
   }catch(e){pollDelay=Math.min(pollDelay*2,120000)}
   pollBusy=false;schedulePoll(pollDelay)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastTouch=Date.now();schedulePoll(1500)}});
