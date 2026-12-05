@@ -343,6 +343,7 @@ function canEnlarge(im){
   if(!im||!im.getAttribute)return false;
   if(im.closest('.pview')||im.closest('#splash'))return false;
   if(im.classList.contains('logo')||im.closest('.ic'))return false;
+  if(im.classList.contains('wide')||im.closest('.cover'))return false; // الصورة الرئيسية مش بتتكبر
   if(im.closest('a,button'))return false;
   const src=im.currentSrc||im.src||'';return !!src&&!/^data:/.test(src)}
 function openPhoto(src){
