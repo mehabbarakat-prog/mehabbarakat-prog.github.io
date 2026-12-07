@@ -275,11 +275,25 @@ function nav(){
 
 // ====== أخبار وعروض ======
 const HUB_TABS={news:['الأخبار','قائمة أخبار القرية','قائمة اخبار القرية','news','News'],offers:['العروض','قائمة عروض القرية','offers','Offers']};
-const HUB_COLS={title:['title','عنوان الخبر','عنوان العرض','العنوان','الخبر','العرض','name'],body:['text','details','body','تفاصيل الخبر','تفاصيل العرض','التفاصيل','النص','الوصف','description'],date:['date','التاريخ','تاريخ'],phone:['phone','الهاتف','رقم','رقم الهاتف','رقم التليفون','التليفون','الموبايل','تليفون','موبايل'],image:['image','image_url','صورة','الصورة','الصور','صور','images'],active:['active','نشط','فعال']};
+const HUB_COLS={title:['title','عنوان الخبر','عنوان العرض','العنوان','الخبر','العرض','name'],body:['text','details','body','تفاصيل الخبر','تفاصيل العرض','التفاصيل','النص','الوصف','description'],date:['date','التاريخ','تاريخ','تاريخ الخبر','تاريخ النشر'],phone:['phone','الهاتف','رقم','رقم الهاتف','رقم التليفون','التليفون','الموبايل','تليفون','موبايل'],image:['image','image_url','صورة','الصورة','الصور','صور','images'],active:['active','نشط','فعال']};
 let hub={news:[],offers:[]};
 try{const c=JSON.parse(localStorage.getItem('cg-hub')||'null');if(c&&c.news&&c.offers)hub=c}catch(e){}
-function parseHubDate(v){if(!v)return null;const m=String(v).trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);if(m){let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[2]-1,+m[1]).getTime()}const t=Date.parse(v);return isNaN(t)?null:t}
-function hubFromCsv(csv){
+// أرقام عربية أو إنجليزية، وتواريخ بكل الأشكال اللي ممكن تتكتب بيها
+const AR_MONTHS={'يناير':1,'فبراير':2,'مارس':3,'ابريل':4,'أبريل':4,'مايو':5,'يونيو':6,'يونيه':6,'يوليو':7,'يوليه':7,'اغسطس':8,'أغسطس':8,'سبتمبر':9,'اكتوبر':10,'أكتوبر':10,'نوفمبر':11,'ديسمبر':12};
+const AR_MONTH_NAMES=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function normDigits(v){return String(v==null?'':v).replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g,c=>String(c.charCodeAt(0)-0x06F0))}
+function parseHubDate(v){
+  const s=normDigits(v).trim();if(!s)return null;
+  let m=s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);          // 2026-12-10
+  if(m)return new Date(+m[1],+m[2]-1,+m[3]).getTime();
+  m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);            // 10/12/2026 (يوم/شهر/سنة)
+  if(m){let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[2]-1,+m[1]).getTime()}
+  m=s.match(/^(\d{1,2})\s*([\u0600-\u06FF]+)\s*(\d{4})?/);              // 10 ديسمبر 2026
+  if(m){const mo=AR_MONTHS[m[2].replace(/[أإآ]/g,'ا')];if(mo){const y=m[3]?+m[3]:new Date().getFullYear();return new Date(y,mo-1,+m[1]).getTime()}}
+  const t=Date.parse(s);return isNaN(t)?null:t}
+function fmtHubDate(x){if(x.ts!=null){const d=new Date(x.ts);return d.getDate()+' '+AR_MONTH_NAMES[d.getMonth()]+' '+d.getFullYear()}return String(x.date||'').trim()}
+function hubDateOk(x){if(x.ts==null)return true;const t0=new Date();t0.setHours(0,0,0,0);return x.ts>=t0.getTime()}
+function hubFromCsv(csv,kind){
   const rows=parseCsv(csv);if(rows.length<1)return null;
   const header=rows[0].map(norm),col={};
   for(const k in HUB_COLS){col[k]=null;for(const a of HUB_COLS[k]){const i=header.indexOf(norm(a));if(i>=0){col[k]=i;break}}}
@@ -289,12 +303,14 @@ function hubFromCsv(csv){
   rows.slice(1).forEach((r,i)=>{const title=g(r,'title');if(!title)return;
     if(['false','no','لا','0','غير نشط','مخفي'].includes(g(r,'active').toLowerCase()))return;
     const d=g(r,'date');out.push({title,body:g(r,'body'),date:d,ts:parseHubDate(d),phone:g(r,'phone'),image:fixPhoto(g(r,'image').split(/[\n|,]+/)[0]),i})});
+  // خبر تاريخه عدّى بيتشال من القايمة، بس اللينك بتاعه يفضل شغال؛ اللي من غير تاريخ زي ما هو
+  if(kind==='news')out.forEach(x=>{x.past=!hubDateOk(x)});
   if(out.some(x=>x.ts!=null))out.sort((a,b)=>(b.ts??-1)-(a.ts??-1)||a.i-b.i);
   return out}
 async function loadHub(){
   const res={news:null,offers:null};
   for(const k of ['news','offers']){
-    for(const name of HUB_TABS[k]){const csv=await fetchTab(name);if(csv==null)continue;const l=hubFromCsv(csv);if(l){res[k]=l;break}}}
+    for(const name of HUB_TABS[k]){const csv=await fetchTab(name);if(csv==null)continue;const l=hubFromCsv(csv,k);if(l){res[k]=l;break}}}
   if(res.news||res.offers){hub={news:res.news||hub.news,offers:res.offers||hub.offers};try{localStorage.setItem('cg-hub',JSON.stringify(hub))}catch(e){}}}
 // ====== صور القرية: تبويب في الشيت بيقلّب صور «من قريتنا» ======
 const GAL_TAB='صور القرية';
@@ -379,7 +395,7 @@ document.addEventListener('click',e=>{
   if(_pt&&(Math.abs(e.clientX-_pt.x)>12||Math.abs(e.clientY-_pt.y)>12))return; // سحب مش دوس
   openPhoto(im.currentSrc||im.src)},true);
 
-function hubItems(){return [...(hub.news||[]).map((x,i)=>({k:'news',i,x})),...(hub.offers||[]).map((x,i)=>({k:'offers',i,x}))]}
+function hubItems(){return [...(hub.news||[]).filter(x=>!x.past).map((x,i)=>({k:'news',i,x})),...(hub.offers||[]).map((x,i)=>({k:'offers',i,x}))]}
 function newsBarHtml(){
   const it=hubItems();if(!it.length)return '';
   const f=it[0];
@@ -394,13 +410,13 @@ function startNewsBar(){
   if(it.length>1)window._nbT=setInterval(()=>{if(!document.body.contains(bar)){clearInterval(window._nbT);return}
     bar.classList.add('fade');setTimeout(()=>{n=(n+1)%it.length;show(n);bar.classList.remove('fade')},250)},4500)}
 function renderHub(){
-  const k=st.hub,list=hub[k]||[];
+  const k=st.hub,all=hub[k]||[],list=all.filter(x=>!x.past);
   let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>أخبار وعروض</h1><button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
   if(st.loading)h+='<div class="bar"></div>';
   h+=`<div class="seg" role="tablist"><button role="tab" aria-selected="${k==='news'}" class="${k==='news'?'on':''}" data-h="news">📰 أخبار القرية</button><button role="tab" aria-selected="${k==='offers'}" class="${k==='offers'?'on':''}" data-h="offers">🏷️ عروض القرية</button></div>`;
   if(st.dlmiss)h+='<p class="empty dlmiss">الخبر أو العرض ده مش متاح دلوقتي — يمكن اتشال أو اتغير عنوانه.</p>';
   if(!list.length)h+=`<p class="empty">${k==='news'?'مفيش أخبار دلوقتي.<br>أول ما يتضاف خبر جديد هيظهر هنا.':'مفيش عروض دلوقتي.<br>أول ما يتضاف عرض جديد هيظهر هنا.'}</p>`;
-  h+=list.map((x,i)=>`<button class="nw tap" data-ni="${i}"><h3>${esc(x.title)}</h3>${x.date?`<small>${esc(x.date)}</small>`:''}${x.body?`<p class="pv">${esc(x.body)}</p>`:''}<span class="nch">‹</span></button>`).join('');
+  h+=list.map(x=>`<button class="nw tap" data-ni="${all.indexOf(x)}"><h3>${esc(x.title)}</h3>${(x.ts!=null||x.date)?`<small class="nwd">${esc(fmtHubDate(x))}</small>`:''}${x.body?`<p class="pv">${esc(x.body)}</p>`:''}<span class="nch">‹</span></button>`).join('');
   h+='</main>'+nav();
   $.innerHTML=h;bind();
   $.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{st.hub=b.dataset.h;st.dlmiss=false;history.replaceState({s:null,d:null,h:st.hub},'');render();window.scrollTo(0,0)});
@@ -410,7 +426,7 @@ function renderNewsDetail(){
   const {k,i}=st.nd,x=(hub[k]||[])[i];
   if(!x){st.nd=null;return render()}
   let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${k==='news'?'خبر من القرية':'عرض من القرية'}</h1></header><main>`;
-  h+=`<article class="nw full ${k}"><span class="nt">${k==='news'?'📰 خبر':'🏷️ عرض'}</span><h3>${esc(x.title)}</h3>${x.date?`<small>${esc(x.date)}</small>`:''}${x.image?`<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">`:''}${x.body?`<p>${esc(x.body)}</p>`:''}${x.phone?`<a class="btn f" href="${esc(telHref(x.phone))}">📞 ${esc(x.phone)}</a>`:''}<button class="btn o" id="shn">📤 مشاركة</button></article>`;
+  h+=`<article class="nw full ${k}"><span class="nt">${k==='news'?'📰 خبر':'🏷️ عرض'}</span><h3>${esc(x.title)}</h3>${(x.ts!=null||x.date)?`<small class="nwd">${esc(fmtHubDate(x))}</small>`:''}${x.image?`<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">`:''}${x.body?`<p>${esc(x.body)}</p>`:''}${x.phone?`<a class="btn f" href="${esc(telHref(x.phone))}">📞 ${esc(x.phone)}</a>`:''}<button class="btn o" id="shn">📤 مشاركة</button></article>`;
   h+='</main>'+nav();$.innerHTML=h;bind();
   const shn=document.getElementById('shn');if(shn)shn.onclick=()=>shareItem(k,x)}
 // ====== لينكات مباشرة لخبر أو عرض ======

@@ -163,6 +163,7 @@ nav button span{width:min(64px,80%)}
 .nw{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;text-align:right}
 .nw h3{margin:0;font-size:18px;color:var(--navy);line-height:1.6}
 .nw small{display:block;color:#71808F;font-size:12px;margin-top:2px}
+.nw .nwd{display:inline-block;font-size:12px;line-height:1.7;color:#6B7A90;background:#F3F1E9;border:1px solid var(--line);border-radius:999px;padding:1px 10px;margin:2px 0 6px}
 .nw img{display:block;width:100%;height:auto;max-height:60vh;object-fit:contain;border-radius:12px;margin-top:10px;background:#EFEBDD}
 .nw p{margin:8px 0 0;font-size:15.5px;line-height:1.9;color:#2B3A4D;white-space:pre-line}
 .nw .btn{margin-top:12px}
