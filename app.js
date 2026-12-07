@@ -124,7 +124,10 @@ const norm=s=>String(s||'').toLowerCase().trim().replace(/[أإآٱ]/g,'ا').rep
 const slug=s=>norm(s).replace(/[^\u0621-\u064Aa-z0-9\s-]/g,'').trim().replace(/[\s-]+/g,'-');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // يحوّل أي لينك مشاركة من جوجل درايف لصيغة الصورة الشغالة
-const fixPhoto=u=>{u=String(u||'').trim();if(!/drive\.google\.com|drive\.usercontent\.google\.com/.test(u))return u;const m=u.match(/[-\w]{25,}/);return m?'https://drive.google.com/thumbnail?id='+m[0]+'&sz=w1000':u};
+// ====== صور محفوظة جوه التطبيق: images-map.json بيربط لينك الشيت بالصورة المنزّلة ======
+let IMG={};
+async function loadImages(){try{const r=await fetch('images-map.json',{cache:'no-cache'});if(r.ok){const m=await r.json();if(m&&typeof m==='object')IMG=m}}catch(_){}}
+const fixPhoto=u=>{u=String(u||'').trim();if(IMG[u])return IMG[u];if(!/drive\.google\.com|drive\.usercontent\.google\.com/.test(u))return u;const m=u.match(/[-\w]{25,}/);return m?'https://drive.google.com/thumbnail?id='+m[0]+'&sz=w1000':u};
 function parseCsv(t){const rows=[];let row=[],c='',q=false;
   for(let i=0;i<t.length;i++){const ch=t[i];
     if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
@@ -191,7 +194,7 @@ function aboutFromCsv(csv){
     if(k===norm('intro'))intro=v;
     // صور تبويب about: كل سطر مفتاحه cover_image (أو image/photo) بيتعرض في «عن قريتنا»
     if(['cover_image','cover','image','photo','صور','صورة'].includes(k)){
-      const u=fixPhoto(v.split(/[\n|,]+/)[0]);if(u&&isImgUrl(u)&&!covers.includes(u))covers.push(u)}}
+      const src=v.split(/[\n|,]+/)[0].trim();if(src&&(isImgUrl(src)||IMG[src])){const u=fixPhoto(src);if(u&&!covers.includes(u))covers.push(u)}}}
   return{city,intro,covers}}
 let FAILS=0;
 async function fetchTab(tab){
@@ -236,6 +239,7 @@ function withExtras(list){
   return add.length?list.concat(add):list}
 async function reload(){
   st.loading=true;render();
+  await loadImages();
   await loadExtras();
   await loadHub();
   await loadGallery();
@@ -308,7 +312,7 @@ function galFromCsv(csv){
   const out=[];
   rows.slice(1).forEach(r=>{
     const raw=String(r[col]||'').trim();if(!raw)return;
-    raw.split(/[\n|,]+/).forEach(one=>{const u=fixPhoto(one.trim());if(u&&isImgUrl(u)&&!out.includes(u))out.push(u)})});
+    raw.split(/[\n|,]+/).forEach(one=>{const src=one.trim();if(!src)return;if(!isImgUrl(src)&&!IMG[src])return;const u=fixPhoto(src);if(u&&!out.includes(u))out.push(u)})});
   return out}
 async function loadGallery(){
   const csv=await fetchTab(GAL_TAB);

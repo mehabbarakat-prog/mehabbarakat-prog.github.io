@@ -1,4 +1,4 @@
-const CACHE='city-guide-v81';
+const CACHE='city-guide-v82';
 const ASSETS=['./','./index.html','./app.js','./style.css','./manifest.json','./icons/icon-192.png','./icons/icon-512.png','./assets/logo.jpg','./assets/banner.jpg','./assets/village.jpg','./assets/skyline.jpg','./assets/mosque.jpg','./assets/road.jpg','./assets/eid.jpg','./fonts/cairo-arabic.woff2','./fonts/cairo-latin.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
