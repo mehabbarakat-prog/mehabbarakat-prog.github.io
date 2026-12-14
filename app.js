@@ -246,7 +246,7 @@ async function reload(){
   await loadHub();
   await loadGallery();
   const d=await loadFromSheet();
-  if(d){entries=withExtras(d);try{localStorage.setItem('cg-data',JSON.stringify(d));localStorage.setItem('cg-city',CITY)}catch(e){}}
+  if(d){entries=withExtras(d);lastDataAt=Date.now();try{localStorage.setItem('cg-data',JSON.stringify(d));localStorage.setItem('cg-city',CITY)}catch(e){}}
   else{entries=withExtras(entries);toast('تعذّر تحديث البيانات، بنعرض آخر نسخة محفوظة')}
   st.loading=false;render();if(!openDeepLink())deepLinkMissing()}
 function go(section,push=true){
@@ -358,8 +358,9 @@ function startGallery(){
   if(ph.length<2){tiles.forEach(t=>t.classList.remove('rot'));return}
   window._galT=[];
   tiles.forEach((t,k)=>{
-    let i=k%ph.length;
-    t.src=ph[i];t.dataset.i=i;t.classList.add('gready');
+    const prev=t.dataset.i;let i=(prev!==undefined&&prev!=='')?+prev:(k%ph.length);
+    if(prev===undefined||prev==='')t.src=ph[i];
+    t.dataset.i=i;t.classList.add('gready');
     const step=()=>{
       if(!document.body.contains(t))return;
       // اختار الصورة الجاية بحيث متبقاش ظاهرة في مربع تاني في نفس اللحظة
@@ -373,6 +374,9 @@ function startGallery(){
       pre.src=next};
     const start=setTimeout(()=>{if(document.body.contains(t))window._galT.push(setInterval(step,3000))},k*650);
     window._galT.push(start)})}
+// الحركة (تقليب الصور والأخبار) بتقف وقت ما التطبيق مش ظاهر وترجع لما يرجع
+function stopMotion(){stopCoverFlip();stopGallery();if(window._nbT){clearInterval(window._nbT);window._nbT=null}}
+function startMotion(){if(document.hidden)return;startCoverFlip();startGallery();startNewsBar()}
 // كل صورة في التطبيق بتتكبر بالدوس — ماعدا الشعارات والأيقونات
 function canEnlarge(im){
   if(!im||!im.getAttribute)return false;
@@ -403,7 +407,7 @@ function newsBarHtml(){
 function startNewsBar(){
   if(window._nbT){clearInterval(window._nbT);window._nbT=null}
   const bar=document.getElementById('nbar');if(!bar)return;
-  const it=hubItems();let n=0;
+  const it=hubItems();let n=Math.max(0,it.findIndex(x=>x.k===bar.dataset.k&&String(x.i)===String(bar.dataset.i)));
   const show=i=>{const f=it[i];bar.className='nbar '+f.k;bar.querySelector('.nt').textContent=f.k==='news'?'📰 خبر':'🏷️ عرض';bar.querySelector('.ntt').textContent=f.x.title;bar.querySelectorAll('.nd i').forEach((d,k)=>d.classList.toggle('on',k===i));bar.dataset.k=f.k;bar.dataset.i=f.x.i!=null?f.i:i};
   bar.dataset.k=it[0].k;bar.dataset.i=it[0].i;
   bar.onclick=()=>{st.nd={k:bar.dataset.k,i:+bar.dataset.i};history.pushState({s:null,d:null,n:st.nd},'');render();window.scrollTo(0,0)};
@@ -590,12 +594,13 @@ function renderDetail(e){
   const cp=document.getElementById('cp');
   if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(e.phone)}catch(_){const t=document.createElement('textarea');t.value=e.phone;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast('تم نسخ الرقم')}}
 // ====== تحديث تلقائي كل 30 ثانية (والصفحة ظاهرة) ======
-let pollDelay=30000,pollBusy=false,pollT=null,lastTouch=Date.now();
+let pollDelay=30000,pollBusy=false,pollT=null,lastTouch=Date.now(),lastDataAt=0;
 ['touchstart','click','keydown','scroll','mousemove'].forEach(ev=>window.addEventListener(ev,()=>{lastTouch=Date.now()},{passive:true}));
 function schedulePoll(d){clearTimeout(pollT);pollT=setTimeout(pollTick,d)}
 async function pollTick(force){
+  if(document.hidden&&!force){clearTimeout(pollT);return false} // التطبيق مش ظاهر: مفيش أي طلب بيانات
   if(pollBusy||st.loading){schedulePoll(force?1500:pollDelay);return false}
-  if(!force&&(document.hidden||Date.now()-lastTouch>30*60000)){schedulePoll(pollDelay);return false}
+  if(!force&&Date.now()-lastTouch>30*60000){schedulePoll(pollDelay);return false}
   pollBusy=true;let ok=false;
   try{
     const f0=FAILS,hubBefore=JSON.stringify(hub),galBefore=JSON.stringify(gal),cityBefore=CITY;
@@ -615,21 +620,26 @@ async function pollTick(force){
         entries=next;try{localStorage.setItem('cg-data',JSON.stringify(d));localStorage.setItem('cg-city',CITY)}catch(e){}
         if(st.detail!=null){const i=cur?entries.findIndex(e=>e.section===cur.section&&e.title===cur.title):-1;st.detail=i>=0?i:null;try{history.replaceState({s:st.section,d:st.detail},'')}catch(e){}}
       }
-      pollDelay=30000;
+      pollDelay=30000;lastDataAt=Date.now();
     }else pollDelay=force?8000:Math.min(pollDelay*2,120000);
     if(cityChanged)try{localStorage.setItem('cg-city',CITY)}catch(e){}
     if((dataChanged||hubChanged||galChanged||cityChanged)&&!st.prayers&&!st.nd){const y=window.scrollY;render();window.scrollTo(0,y)}
   }catch(e){pollDelay=force?8000:Math.min(pollDelay*2,120000)}
-  pollBusy=false;schedulePoll(pollDelay);return ok}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastTouch=Date.now();schedulePoll(1500)}});
+  pollBusy=false;if(!document.hidden)schedulePoll(pollDelay);return ok}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){clearTimeout(pollT);stopMotion();return}
+  lastTouch=Date.now();startMotion();
+  if(Date.now()-lastDataAt>=25000)refreshNow(true);else schedulePoll(1200)});
 // ====== أول ما النت يرجع: تحديث فوري من غير إعادة تحميل ولا ما الصفحة تتحرك ======
 const syncEl=document.getElementById('synctag');let syncHideT=null,syncWaitT=null;
 function syncTag(t){if(!syncEl)return;clearTimeout(syncHideT);if(!t){syncEl.classList.remove('on');syncHideT=setTimeout(()=>{syncEl.textContent=''},250);return}syncEl.textContent=t;syncEl.classList.add('on')}
-function syncNow(){
+function refreshNow(quiet){
   if(pollBusy||st.loading){schedulePoll(1500);return}
   clearTimeout(pollT);
+  if(quiet){pollTick(true);return}
   syncTag('بيتحدّث…');
   pollTick(true).then(ok=>{if(ok){syncTag('محدّث');syncHideT=setTimeout(()=>syncTag(null),1800)}else{syncTag(null)}})}
+function syncNow(){refreshNow(false)}
 window.addEventListener('online',()=>{lastTouch=Date.now();clearTimeout(syncWaitT);if(document.hidden){schedulePoll(1500);return}syncWaitT=setTimeout(syncNow,300)});
 window.addEventListener('offline',()=>{clearTimeout(syncWaitT);syncTag(null)});
 render();
