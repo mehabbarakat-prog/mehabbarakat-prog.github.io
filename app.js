@@ -624,7 +624,7 @@ async function pollTick(force){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastTouch=Date.now();schedulePoll(1500)}});
 // ====== أول ما النت يرجع: تحديث فوري من غير إعادة تحميل ولا ما الصفحة تتحرك ======
 const syncEl=document.getElementById('synctag');let syncHideT=null,syncWaitT=null;
-function syncTag(t){if(!syncEl)return;clearTimeout(syncHideT);if(!t){syncEl.classList.remove('on');return}syncEl.textContent=t;syncEl.classList.add('on')}
+function syncTag(t){if(!syncEl)return;clearTimeout(syncHideT);if(!t){syncEl.classList.remove('on');syncHideT=setTimeout(()=>{syncEl.textContent=''},250);return}syncEl.textContent=t;syncEl.classList.add('on')}
 function syncNow(){
   if(pollBusy||st.loading){schedulePoll(1500);return}
   clearTimeout(pollT);
