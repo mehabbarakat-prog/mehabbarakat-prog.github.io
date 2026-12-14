@@ -598,12 +598,13 @@ async function pollTick(force){
   if(!force&&(document.hidden||Date.now()-lastTouch>30*60000)){schedulePoll(pollDelay);return false}
   pollBusy=true;let ok=false;
   try{
-    const f0=FAILS,hubBefore=JSON.stringify(hub),galBefore=JSON.stringify(gal);
+    const f0=FAILS,hubBefore=JSON.stringify(hub),galBefore=JSON.stringify(gal),cityBefore=CITY;
     await loadHub();
     await loadGallery();
     const d=await loadFromSheet();
     ok=!!(d&&FAILS===f0);
     const hubChanged=JSON.stringify(hub)!==hubBefore;
+    const cityChanged=CITY!==cityBefore;
     const galChanged=JSON.stringify(gal)!==galBefore; // صور جديدة في تبويب «صور القرية»
     let dataChanged=false;
     if(ok){
@@ -616,7 +617,8 @@ async function pollTick(force){
       }
       pollDelay=30000;
     }else pollDelay=force?8000:Math.min(pollDelay*2,120000);
-    if((dataChanged||hubChanged||galChanged)&&!st.prayers&&!st.nd){const y=window.scrollY;render();window.scrollTo(0,y)}
+    if(cityChanged)try{localStorage.setItem('cg-city',CITY)}catch(e){}
+    if((dataChanged||hubChanged||galChanged||cityChanged)&&!st.prayers&&!st.nd){const y=window.scrollY;render();window.scrollTo(0,y)}
   }catch(e){pollDelay=force?8000:Math.min(pollDelay*2,120000)}
   pollBusy=false;schedulePoll(pollDelay);return ok}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastTouch=Date.now();schedulePoll(1500)}});
