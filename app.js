@@ -265,7 +265,10 @@ window.addEventListener('appinstalled',()=>{deferredPrompt=null;render()});
 function isStandalone(){return(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
 // ====== العرض ======
 function card(e){const i=entries.indexOf(e);const S=SECTIONS[e.section];
-  return `<div class="card" data-d="${i}"><div class="ci">${S.icon}</div><div class="tx"><b>${esc(e.title)}</b><small>${esc(e.section==='trades'?([e.description,e.location].filter(Boolean).join(' • ')||S.label):(e.section==='contacts'?(e.description||''):e.section==='shops'?([e.category,e.location].filter(Boolean).join(' • ')||S.label):e.section==='services'?([e.category,e.route||e.location].filter(Boolean).join(' • ')||S.label):(e.route||e.location||S.label)))}</small></div><div class="ch">‹</div></div>`}
+  const callNow=e.section==='services'&&e.phone;
+  const chip=callNow?`<span class="cph"><span class="cphg">📞</span><span dir="ltr">${esc(e.phone)}</span></span>`:'';
+  const tail=callNow?`${chip}<button class="chx" data-det="${i}" aria-label="تفاصيل">‹</button>`:`<div class="ch">‹</div>`;
+  return `<div class="card" data-d="${i}"${callNow?` data-tel="${esc(telHref(e.phone))}"`:''}><div class="ci">${S.icon}</div><div class="tx"><b>${esc(e.title)}</b><small>${esc(e.section==='trades'?([e.description,e.location].filter(Boolean).join(' • ')||S.label):(e.section==='contacts'?(e.description||''):e.section==='shops'?([e.category,e.location].filter(Boolean).join(' • ')||S.label):e.section==='services'?([e.category,e.route||e.location].filter(Boolean).join(' • ')||S.label):(e.route||e.location||S.label)))}</small></div>${tail}</div>`}
 function telHref(p){let d=String(p).replace(/[^\d+]/g,'');if(/^20\d{10}$/.test(d))d='+'+d;else if(/^1[0125]\d{8}$/.test(d))d='+20'+d;return 'tel:'+d}
 function infoRow(icon,label,val,ph){return `<div class="info"><span class="i">${icon}</span><div><small>${label}</small><div class="${ph?'ph':''}">${esc(val)}</div></div></div>`}
 function nav(){
@@ -500,7 +503,8 @@ function bind(){
   const onc=$.querySelector('.seg.chips .on');if(onc)onc.scrollIntoView({block:'nearest',inline:'center'});
   $.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>go(b.dataset.s));
   $.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>go(b.dataset.n||null));
-  $.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>openDetail(+b.dataset.d));
+  $.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(b.dataset.tel)location.href=b.dataset.tel;else openDetail(+b.dataset.d)});
+  $.querySelectorAll('[data-det]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();openDetail(+b.dataset.det)});
   const bk=document.getElementById('back');if(bk)bk.onclick=()=>history.back();
   const rf=document.getElementById('rf');if(rf)rf.onclick=reload;
   const ins=document.getElementById('ins');if(ins)ins.onclick=async()=>{
