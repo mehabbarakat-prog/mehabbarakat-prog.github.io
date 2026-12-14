@@ -93,7 +93,7 @@ nav button.on span{background:linear-gradient(135deg,var(--navy2),var(--navy))}
 .prc .nx{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .prc b{font-size:17px;font-weight:800}
 .prc .tm{font-size:19px;font-weight:900;color:var(--gold2);flex:none}
-.prc .cd{display:flex;align-items:baseline;gap:8px;margin-top:6px;font-size:13px;color:rgba(255,255,255,.85);font-variant-numeric:tabular-nums}
+.prc .cd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:6px;font-size:13px;color:rgba(255,255,255,.85);font-variant-numeric:tabular-nums}
 .prc .cd .clk{color:rgba(255,255,255,.78);font-weight:700}
 .prc .cd .dot{color:rgba(255,255,255,.32)}
 .prc .cd .cdv{color:#fff;font-weight:900}
