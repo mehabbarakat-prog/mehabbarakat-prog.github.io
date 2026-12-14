@@ -52,6 +52,7 @@ function prayerTimes(date){
     isha:_timeAngle(jd,PRAYER_LAT,17.5,t.isha,'cw')/24};
   const o={};for(const k in t)o[k]=_fixH(t[k]*24+tz-PRAYER_LON/15);
   return o}
+const clockStr=()=>{const d=new Date();const ap=d.getHours()<12?'ص':'م';return (d.getHours()%12||12)+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap};
 const fmtT=h=>{let H=Math.floor(h),M=Math.round((h-H)*60);if(M===60){M=0;H=(H+1)%24}const ap=H<12?'ص':'م';return (H%12||12)+':'+String(M).padStart(2,'0')+' '+ap};
 function nextPrayer(){const now=new Date();const t=prayerTimes(now);const cur=now.getHours()+now.getMinutes()/60+now.getSeconds()/3600;
   for(const p of PRAYERS5){if(t[p.k]>cur)return{k:p.k,label:p.label,h:t[p.k],tomorrow:false}}
@@ -60,7 +61,7 @@ function cdString(n){const now=new Date();const base=new Date(now);base.setHours
   const target=new Date(base.getTime()+n.h*3600000+(n.tomorrow?86400000:0));
   let s=Math.max(0,Math.floor((target-now)/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;
   return 'متبقي '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')}
-function prayerCard(){const n=nextPrayer();return `<button class="prc" id="prc"><small>🕌 مواقيت الصلاة</small><div class="nx"><b id="prc-name">الصلاة الجاية: ${n.label}</b><span class="tm" id="prc-time">${fmtT(n.h)}</span></div><div class="cd" id="prc-cd"></div></button>`}
+function prayerCard(){const n=nextPrayer();return `<button class="prc" id="prc"><small>🕌 مواقيت الصلاة</small><div class="nx"><b id="prc-name">الصلاة الجاية: ${n.label}</b><span class="tm" id="prc-time">${fmtT(n.h)}</span></div><div class="cd"><span class="clk" id="prc-clk">${clockStr()}</span><span class="dot">•</span><span class="cdv" id="prc-cd"></span></div></button>`}
 function aboutBlock(){return `<div class="aboutv"><h2>نبذة عن القرية</h2>${ABOUT_VILLAGE.map(p=>`<p>${p}</p>`).join('')}</div>`}
 const YOUTH_TEXT=[
 '#قريتنا_ميت_عفيف كلمة شكر وعرفان لهذا الجيل الرائع جيل رابطة شباب ميت عفيف – نواة العمل الجماعي والخدمي بالقرية حيث تبلورت اهدافهم الي الحفاظ على روابط أهل البلد ووحدتهم ككيان واحد ..',
@@ -82,6 +83,7 @@ function renderPrayers(){
   tick()}
 function tick(){const n=nextPrayer();const cd=cdString(n);
   const e1=document.getElementById('prc-cd');if(e1)e1.textContent=cd;
+  const e0=document.getElementById('prc-clk');if(e0)e0.textContent=clockStr();
   const e2=document.getElementById('prc-name');if(e2)e2.textContent='الصلاة الجاية: '+n.label+(n.tomorrow?' (بكرة)':'');
   const e3=document.getElementById('prc-time');if(e3)e3.textContent=fmtT(n.h);
   const e4=document.getElementById('pr-cd');if(e4)e4.textContent='الصلاة الجاية: '+n.label+' '+fmtT(n.h)+' • '+cd;
