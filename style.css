@@ -80,6 +80,8 @@ nav button.on{font-weight:800;color:var(--navy)}
 nav button.on span{background:linear-gradient(135deg,var(--navy2),var(--navy))}
 #toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--navy2);color:#fff;padding:12px 20px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.show{opacity:1}
+#synctag{position:fixed;top:calc(66px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-6px);background:var(--navy2);color:#fff;border:1px solid rgba(200,162,75,.55);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:10}
+#synctag.on{opacity:1;transform:translate(-50%,0)}
 
 .shareRow{display:flex;gap:10px;margin:-6px 0 18px}
 .shareRow .shareapp{flex:1;margin:0}

@@ -593,15 +593,16 @@ function renderDetail(e){
 let pollDelay=30000,pollBusy=false,pollT=null,lastTouch=Date.now();
 ['touchstart','click','keydown','scroll','mousemove'].forEach(ev=>window.addEventListener(ev,()=>{lastTouch=Date.now()},{passive:true}));
 function schedulePoll(d){clearTimeout(pollT);pollT=setTimeout(pollTick,d)}
-async function pollTick(){
-  if(document.hidden||st.loading||pollBusy||Date.now()-lastTouch>30*60000){schedulePoll(pollDelay);return}
-  pollBusy=true;
+async function pollTick(force){
+  if(pollBusy||st.loading){schedulePoll(force?1500:pollDelay);return false}
+  if(!force&&(document.hidden||Date.now()-lastTouch>30*60000)){schedulePoll(pollDelay);return false}
+  pollBusy=true;let ok=false;
   try{
     const f0=FAILS,hubBefore=JSON.stringify(hub),galBefore=JSON.stringify(gal);
     await loadHub();
     await loadGallery();
     const d=await loadFromSheet();
-    const ok=d&&FAILS===f0;
+    ok=!!(d&&FAILS===f0);
     const hubChanged=JSON.stringify(hub)!==hubBefore;
     const galChanged=JSON.stringify(gal)!==galBefore; // صور جديدة في تبويب «صور القرية»
     let dataChanged=false;
@@ -614,11 +615,21 @@ async function pollTick(){
         if(st.detail!=null){const i=cur?entries.findIndex(e=>e.section===cur.section&&e.title===cur.title):-1;st.detail=i>=0?i:null;try{history.replaceState({s:st.section,d:st.detail},'')}catch(e){}}
       }
       pollDelay=30000;
-    }else pollDelay=Math.min(pollDelay*2,120000);
+    }else pollDelay=force?8000:Math.min(pollDelay*2,120000);
     if((dataChanged||hubChanged||galChanged)&&!st.prayers&&!st.nd){const y=window.scrollY;render();window.scrollTo(0,y)}
-  }catch(e){pollDelay=Math.min(pollDelay*2,120000)}
-  pollBusy=false;schedulePoll(pollDelay)}
+  }catch(e){pollDelay=force?8000:Math.min(pollDelay*2,120000)}
+  pollBusy=false;schedulePoll(pollDelay);return ok}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastTouch=Date.now();schedulePoll(1500)}});
+// ====== أول ما النت يرجع: تحديث فوري من غير إعادة تحميل ولا ما الصفحة تتحرك ======
+const syncEl=document.getElementById('synctag');let syncHideT=null,syncWaitT=null;
+function syncTag(t){if(!syncEl)return;clearTimeout(syncHideT);if(!t){syncEl.classList.remove('on');return}syncEl.textContent=t;syncEl.classList.add('on')}
+function syncNow(){
+  if(pollBusy||st.loading){schedulePoll(1500);return}
+  clearTimeout(pollT);
+  syncTag('بيتحدّث…');
+  pollTick(true).then(ok=>{if(ok){syncTag('محدّث');syncHideT=setTimeout(()=>syncTag(null),1800)}else{syncTag(null)}})}
+window.addEventListener('online',()=>{lastTouch=Date.now();clearTimeout(syncWaitT);if(document.hidden){schedulePoll(1500);return}syncWaitT=setTimeout(syncNow,300)});
+window.addEventListener('offline',()=>{clearTimeout(syncWaitT);syncTag(null)});
 render();
 // ====== بديل الإيموجي: لو الجهاز مفيهوش خط إيموجي نعرض أيقونات SVG ======
 (function(){
