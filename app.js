@@ -79,7 +79,7 @@ function renderPrayers(){
   h+='</main>'+nav();
   $.innerHTML=h;
   document.getElementById('back').onclick=()=>history.back();
-  wireTheme();
+  wireTheme();wireSnd();
   $.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>go(b.dataset.n||null));
   tick()}
 function tick(){const n=nextPrayer();const cd=cdString(n);
@@ -262,15 +262,16 @@ async function reload(){
   else{entries=withExtras(entries);toast('تعذّر تحديث البيانات، بنعرض آخر نسخة محفوظة')}
   st.loading=false;render();if(!openDeepLink())deepLinkMissing()}
 function go(section,push=true){
+  sfx('open');
   st.hub=section==='hub'?(st.hub||'news'):null;if(section==='hub')section=null;st.nd=null;
   st.section=section;st.shopTab='all';st.query='';st.detail=null;st.prayers=false;st.dlmiss=false;
   if(push)history.pushState({s:section,d:null,h:st.hub},'');
   render();window.scrollTo(0,0)}
-function openDetail(i){st.detail=i;history.pushState({s:st.section,d:i},'');render();window.scrollTo(0,0)}
+function openDetail(i){sfx('open');st.detail=i;history.pushState({s:st.section,d:i},'');render();window.scrollTo(0,0)}
 window.addEventListener('popstate',e=>{
   const v=document.querySelector('.pview');
   if(v){if(v._close)v._close(true);return} // رجوع الموبايل بيقفل الصورة بس، والصفحة اللي تحتها زي ما هي
-  const s=e.state||{s:null,d:null};st.section=s.s;st.detail=s.d;st.prayers=!!s.p;st.nd=s.n||null;st.hub=s.h||null;st.query='';render()});
+  const s=e.state||{s:null,d:null};st.section=s.s;st.detail=s.d;st.prayers=!!s.p;st.nd=s.n||null;st.hub=s.h||null;st.query='';sfx('back');render()});
 history.replaceState({s:null,d:null},'');
 // ====== تثبيت التطبيق ======
 let deferredPrompt=null;
@@ -443,6 +444,17 @@ function themePref(){return document.documentElement.getAttribute('data-theme-pr
 function themeBtn(){const p=themePref();const ic=p==='dark'?'\u263e':p==='light'?'\u2600':'\u25d0';
   const nm=p==='dark'?'غامق':p==='light'?'فاتح':'تلقائي زي الموبايل';
   return `<button class="ib thmb" id="thm" aria-label="المظهر: ${nm}" title="المظهر: ${nm}">${ic}</button>`}
+// ====== زر الصوت: نفس فكرة زر المظهر، تنفيذ واحد لكل الشاشات ======
+const SPK_ON='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.2v5.6h3.6L13 19V5L7.6 9.2H4z" fill="currentColor" stroke="none"/><path d="M16.4 8.6a5 5 0 0 1 0 6.8"/><path d="M18.9 6.2a8.6 8.6 0 0 1 0 11.6"/></svg>';
+const SPK_OFF='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.2v5.6h3.6L13 19V5L7.6 9.2H4z" fill="currentColor" stroke="none"/><path d="M16.6 9.4l4.8 5.2M21.4 9.4l-4.8 5.2"/></svg>';
+function sndPref(){return document.documentElement.getAttribute('data-snd')==='off'?'off':'on'}
+function sndRow(){const on=sndPref()==='on';
+  return `<div class="sndrow"><span class="si">${on?SPK_ON:SPK_OFF}</span><span class="st">صوت التنقل</span><button class="sw${on?' on':''}" id="snd" role="switch" aria-checked="${on}" aria-label="صوت التنقل"><i></i></button></div>`}
+function wireSnd(){const b=document.getElementById('snd');if(!b)return;
+  b.onclick=()=>{const on=sndPref()==='on';const next=on?'off':'on';window.__setSnd(next);
+    if(next==='on'){window.__tick&&window.__tick('tab')}
+    toast(next==='on'?'صوت التنقل: مفتوح':'صوت التنقل: مقفول');render()}}
+function sfx(kind){window.__tick&&window.__tick(kind)}
 function wireTheme(){const b=document.getElementById('thm');if(!b)return;
   b.onclick=()=>{const cur=themePref();const next=cur==='auto'?'light':cur==='light'?'dark':'auto';
     window.__setTheme(next);
@@ -458,8 +470,8 @@ function renderHub(){
   h+=list.map(x=>`<button class="nw tap" data-ni="${all.indexOf(x)}"><h3>${esc(x.title)}</h3>${(x.ts!=null||x.date)?`<small class="nwd">${esc(fmtHubDate(x))}</small>`:''}${x.body?`<p class="pv">${esc(x.body)}</p>`:''}<span class="nch">‹</span></button>`).join('');
   h+='</main>'+nav();
   $.innerHTML=h;bind();
-  $.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{st.hub=b.dataset.h;st.dlmiss=false;history.replaceState({s:null,d:null,h:st.hub},'');render();window.scrollTo(0,0)});
-  $.querySelectorAll('[data-ni]').forEach(b=>b.onclick=()=>{st.nd={k,i:+b.dataset.ni};history.pushState({s:null,d:null,h:st.hub,n:st.nd},'');render();window.scrollTo(0,0)});
+  $.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{sfx('tab');st.hub=b.dataset.h;st.dlmiss=false;history.replaceState({s:null,d:null,h:st.hub},'');render();window.scrollTo(0,0)});
+  $.querySelectorAll('[data-ni]').forEach(b=>b.onclick=()=>{sfx('open');st.nd={k,i:+b.dataset.ni};history.pushState({s:null,d:null,h:st.hub,n:st.nd},'');render();window.scrollTo(0,0)});
 }
 function renderNewsDetail(){
   const {k,i}=st.nd,x=(hub[k]||[])[i];
@@ -507,7 +519,7 @@ function render(){
   if(home)h+=`<div class="cover"><img src="assets/banner.jpg" alt="صورة ميت عفيف"></div><div class="banner"><div class="t"><small>دليلك في مكان واحد</small><b>قريتنا أقرب إليك</b><p>دوّر على محل، اعرف خط مواصلات، أو وصل لرقم خدمة في قريتنا.</p></div><div class="ic"><img src="assets/logo-card.jpg" alt="شعار القرية"></div></div>`;
     if(home&&!isStandalone()){h+=`<button class="install" id="ins">⬇️ تحميل التطبيق</button>`;if(st.installHelp)h+=`<div class="inshelp">${/iphone|ipad|ipod/i.test(navigator.userAgent)?'افتح الموقع في سفاري، دوس زر المشاركة (مربع عليه سهم لأعلى)، وبعدين اختار «إضافة إلى الشاشة الرئيسية».':'من قائمة كروم (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». وبعدها هتلاقي التطبيق على موبايلك زي أي تطبيق.'}</div>`}
   if(home)h+=`<div class="shareRow"><button class="shareapp" id="sh">📤 مشاركة التطبيق</button><a class="fbbtn" href="https://www.facebook.com/share/1A3P2eHvvK/" target="_blank" rel="noopener" aria-label="صفحة قريتنا ميت عفيف على فيسبوك">${FB_SVG}<span>فيسبوك</span></a></div>`;
-  if(home)h+=prayerCard();
+  if(home)h+=prayerCard()+sndRow();
   h+=`<input class="search" id="q" type="search" placeholder="${sec?'ابحث في '+SECTIONS[sec].label:'ابحث عن محل، خط أو خدمة'}" value="${esc(st.query)}">`;
   if(sec==='shops')h+=`<div class="seg chips" style="margin-top:12px"><button data-sh="all" class="${st.shopTab==='all'?'on':''}">الكل</button><button data-sh="pharm" class="${st.shopTab==='pharm'?'on':''}">الصيدليات</button>${shopCats.map(x=>`<button data-sh="c:${esc(x.k)}" class="${st.shopTab==='c:'+x.k?'on':''}">${esc(x.label)}</button>`).join('')}</div>`;
   if((sec==='trades'||sec==='services')&&shopCats.length)h+=`<div class="seg chips" style="margin-top:12px"><button data-sh="all" class="${st.shopTab==='all'?'on':''}">الكل</button>${shopCats.map(x=>`<button data-sh="c:${esc(x.k)}" class="${st.shopTab==='c:'+x.k?'on':''}">${esc(x.label)}</button>`).join('')}</div>`;
@@ -532,20 +544,20 @@ function render(){
   if(focus){const q=document.getElementById('q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
   tick()} // عشان الساعة والعدّاد يظهروا فورًا مع أي رسم، من غير ثانية فاضية
 function bind(){
-  $.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{st.shopTab=b.dataset.sh;render()});
+  $.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{sfx('tab');st.shopTab=b.dataset.sh;render()});
   const onc=$.querySelector('.seg.chips .on');if(onc)onc.scrollIntoView({block:'nearest',inline:'center'});
   $.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>go(b.dataset.s));
   $.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>go(b.dataset.n||null));
   $.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>openDetail(+b.dataset.d));
   const bk=document.getElementById('back');if(bk)bk.onclick=()=>history.back();
   const rf=document.getElementById('rf');if(rf)rf.onclick=reload;
-  wireTheme();
+  wireTheme();wireSnd();
   const ins=document.getElementById('ins');if(ins)ins.onclick=async()=>{
     if(deferredPrompt){try{deferredPrompt.prompt();await deferredPrompt.userChoice}catch(_){}deferredPrompt=null;render()}
     else{st.installHelp=!st.installHelp;render()}};
   const sh=document.getElementById('sh');if(sh)sh.onclick=shareApp;
   const sh2=document.getElementById('sh2');if(sh2)sh2.onclick=shareApp;
-  const prc=document.getElementById('prc');if(prc)prc.onclick=()=>{st.prayers=true;history.pushState({p:1},'');render();window.scrollTo(0,0)};
+  const prc=document.getElementById('prc');if(prc)prc.onclick=()=>{sfx('open');st.prayers=true;history.pushState({p:1},'');render();window.scrollTo(0,0)};
   const q=document.getElementById('q');if(q)q.oninput=()=>{st.query=q.value.trim();render()};
 }
 
@@ -626,7 +638,7 @@ function renderDetail(e){
   if(wa)h+=`<a class="btn o" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 تواصل عبر واتساب</a>`;
   h+='</main>';$.innerHTML=h;startCoverFlip();
   document.getElementById('back').onclick=()=>history.back();
-  wireTheme();
+  wireTheme();wireSnd();
   if(isPlace)setMapBtn(e,isLong?full:'');
   if(isPlace){const dh=document.getElementById('dh');if(dh){if(urls.length>1)bindAlbum(dh);else if(!urls.length)probePlace(dh,e)}}
   const cp=document.getElementById('cp');

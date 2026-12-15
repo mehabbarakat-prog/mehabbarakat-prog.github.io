@@ -14,14 +14,41 @@ document.documentElement.setAttribute('data-theme-pref',pref)}
 apply();
 if(mq){try{mq.addEventListener('change',apply)}catch(e){if(mq.addListener)mq.addListener(apply)}}
 window.__setTheme=function(v){pref=v;try{localStorage.setItem('cg-theme',v)}catch(e){}apply()};
-window.__themePref=function(){return pref}})();</script>
+window.__themePref=function(){return pref}})();
+/* الصوت: تكة خفيفة جدًا مع التنقل — مفتاح يوقفها والاختيار محفوظ على الجهاز */
+(function(){var KEY='cg-snd';function pref(){try{return localStorage.getItem(KEY)==='off'?'off':'on'}catch(e){return 'on'}}
+document.documentElement.setAttribute('data-snd',pref());
+window.__sndPref=pref;
+window.__setSnd=function(v){try{localStorage.setItem(KEY,v==='off'?'off':'on')}catch(e){}document.documentElement.setAttribute('data-snd',v==='off'?'off':'on')};
+var P={open:{f:1320,to:790,d:.055,v:.05},back:{f:830,to:520,d:.06,v:.042},tab:{f:1760,to:1200,d:.035,v:.034}};
+window.__tickP=P;
+var ctx=null;
+function ac(){if(!ctx){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{ctx=new C()}catch(e){return null}}
+if(ctx.state==='suspended'){try{ctx.resume()}catch(e){}}return ctx}
+window.__tick=function(kind){
+if(pref()!=='on')return false;
+if(document.visibilityState==='hidden')return false;
+var p=P[kind]||P.open,c=ac();if(!c)return false;
+var t=c.currentTime+.004;
+var g=c.createGain(),bp=c.createBiquadFilter();
+bp.type='bandpass';bp.frequency.setValueAtTime(p.f,t);bp.Q.value=1.1;
+g.gain.setValueAtTime(.0001,t);
+g.gain.exponentialRampToValueAtTime(p.v,t+.005);
+g.gain.exponentialRampToValueAtTime(.0001,t+p.d);
+bp.connect(g);g.connect(c.destination);
+var o1=c.createOscillator(),o2=c.createOscillator(),g2=c.createGain();
+o1.type='sine';o1.frequency.setValueAtTime(p.f,t);o1.frequency.exponentialRampToValueAtTime(p.to,t+p.d);
+o2.type='sine';o2.frequency.setValueAtTime(p.f/2,t);o2.frequency.exponentialRampToValueAtTime(p.to/2,t+p.d);
+g2.gain.value=.3;o2.connect(g2);g2.connect(bp);
+o1.connect(bp);o1.start(t);o2.start(t);o1.stop(t+p.d+.02);o2.stop(t+p.d+.02);
+return true}})();</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="دليل قريتنا ميت عفيف">
-<link rel="manifest" href="manifest.json?v=98">
+<link rel="manifest" href="manifest.json?v=99">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=98">
+<link rel="stylesheet" href="style.css?v=99">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="دليل قريتنا ميت عفيف">
 <meta property="og:title" content="دليل قريتنا ميت عفيف">
@@ -38,6 +65,6 @@ window.__themePref=function(){return pref}})();</script>
 <div id="synctag" aria-live="polite"></div>
 <script>(function(){var s=document.getElementById('splash');if(!s)return;try{if(sessionStorage.getItem('sp')){s.remove();return}sessionStorage.setItem('sp','1')}catch(e){}setTimeout(function(){s.classList.add('out');setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},400)},1400)})();
 (function(){try{var f=document.createElement('div');f.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden';f.appendChild(document.createElement('div'));f.appendChild(document.createElement('div'));document.body.appendChild(f);var ok=f.scrollHeight===1;document.body.removeChild(f);if(!ok)document.documentElement.className+=' nogap'}catch(e){}})();</script>
-<script src="app.js?v=98"></script>
+<script src="app.js?v=99"></script>
 </body>
 </html>

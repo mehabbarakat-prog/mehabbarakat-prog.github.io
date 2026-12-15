@@ -289,3 +289,18 @@ html[data-theme="dark"] .drv,html[data-theme="dark"] .applink{background:#101F35
 
 /* زر المظهر: ما يزحّمش العنوان على الهيدرات الضيقة (عنوان سطر واحد دايمًا) */
 header h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* مفتاح صوت التنقل: سطر رفيع في الرئيسية تحت كارت الصلاة */
+.sndrow{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:9px 14px;margin:0 0 18px}
+.sndrow .si{display:flex;flex:none;color:var(--navy)}
+.sndrow .st{flex:1;font-size:14px;font-weight:700;color:var(--navy)}
+.sw{width:46px;height:27px;border-radius:14px;border:1px solid #9FB0C9;background:#E9E4D6;position:relative;flex:none;cursor:pointer;padding:0}
+.sw i{position:absolute;top:2px;right:2px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:right .15s}
+.sw.on{background:linear-gradient(135deg,var(--navy2),var(--navy));border-color:var(--navy)}
+.sw.on i{right:21px}
+html[data-theme="dark"] .sndrow{background:#101F35;border-color:var(--line)}
+html[data-theme="dark"] .sndrow .st{color:#F2F6FB}
+html[data-theme="dark"] .sndrow .si{color:#AFBDD0}
+html[data-theme="dark"] .sw{background:#243650;border-color:#3B5070}
+html[data-theme="dark"] .sw i{background:#E9EFF7}
+html[data-theme="dark"] .sw.on{background:linear-gradient(135deg,#1B3A66,#122A4C);border-color:var(--gold)}
