@@ -208,18 +208,23 @@ async function fetchTab(tab){
     const body=await res.text();
     if(body.trimStart().startsWith('<')){FAILS++;return null}
     return body}catch(e){FAILS++;return null}}
-async function loadFromSheet(){
-  const loaded=[];
-  for(const [k,s] of Object.entries(SECTIONS)){
-    for(const name of s.tabs){const csv=await fetchTab(name);if(csv==null)continue;loaded.push(...entriesFromCsv(csv,k));break}
-  }
-  if(!loaded.length)return null;
-  for(const name of ABOUT_TABS){
-    const csv=await fetchTab(name);if(csv==null)continue;
-    const a=aboutFromCsv(csv);
+async function loadFromSheet(onPart){
+  // التبويبات كلها بتتنزل مع بعض بدل ما تتنطر واحدة ورا التانية، وكل قسم بيتعرض أول ما يوصل
+  const jobs=Object.keys(SECTIONS).map(async k=>{
+    const s=SECTIONS[k];
+    for(const name of s.tabs){
+      const csv=await fetchTab(name);if(csv==null)continue;
+      const list=entriesFromCsv(csv,k);
+      if(onPart)try{onPart(k,list)}catch(e){}
+      return list}
+    return []});
+  const aboutJob=(async()=>{for(const name of ABOUT_TABS){const csv=await fetchTab(name);if(csv==null)continue;return aboutFromCsv(csv)}return null})();
+  const loaded=(await Promise.all(jobs)).flat();
+  if(!loaded.length){await aboutJob;return null}
+  const a=await aboutJob;
+  if(a){
     if(a.city){CITY=a.city;document.title=a.city}
     if(a.intro||(a.covers&&a.covers.length)){const i=loaded.findIndex(e=>e.section==='places');loaded.splice(i<0?loaded.length:i,0,{section:'places',title:'نبذة عن قريتنا',description:a.intro||'',_covers:a.covers||[]})}
-    break;
   }
   return loaded}
 function matches(e,text){
@@ -241,11 +246,17 @@ function withExtras(list){
   return add.length?list.concat(add):list}
 async function reload(){
   st.loading=true;render();
-  await loadImages();
-  await loadExtras();
-  await loadHub();
-  await loadGallery();
-  const d=await loadFromSheet();
+  const extrasP=(async()=>{await loadImages();await loadExtras()})();
+  const hubP=loadHub();const galP=loadGallery();
+  const parts={};
+  const paint=()=>{
+    if(!st.section&&!st.query&&st.detail==null&&!st.prayers&&!st.nd){
+      const merged=Object.keys(SECTIONS).map(k=>parts[k]||[]).flat();
+      if(merged.length){entries=merged;render()}
+    }
+  };
+  const d=await loadFromSheet((k,list)=>{parts[k]=list;paint()});
+  await extrasP;await hubP;await galP;
   if(d){entries=withExtras(d);lastDataAt=Date.now();try{localStorage.setItem('cg-data',JSON.stringify(d));localStorage.setItem('cg-city',CITY)}catch(e){}}
   else{entries=withExtras(entries);toast('تعذّر تحديث البيانات، بنعرض آخر نسخة محفوظة')}
   st.loading=false;render();if(!openDeepLink())deepLinkMissing()}
