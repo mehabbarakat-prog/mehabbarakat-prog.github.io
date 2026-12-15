@@ -389,8 +389,15 @@ function openPhoto(src){
   const d=document.createElement('div');d.className='pview';
   d.innerHTML=`<img src="${esc(src)}" alt=""><button class="px" aria-label="إغلاق">✕</button>`;
   const close=()=>{d.remove();document.body.style.overflow=''};
+  d._close=close;
   d.onclick=close;
   document.body.appendChild(d);document.body.style.overflow='hidden'}
+// زرار Escape بيقفل الصورة المكبّرة بنفس طريقة الدوس برّه — ومش بيعمل حاجة لو مفيش صورة مفتوحة
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'&&e.keyCode!==27)return;
+  const v=document.querySelector('.pview');if(!v)return;
+  if(v._close)v._close();else{v.remove();document.body.style.overflow=''}
+  e.preventDefault()},true);
 let _pt=null;
 document.addEventListener('pointerdown',e=>{_pt={x:e.clientX,y:e.clientY}},true);
 document.addEventListener('click',e=>{
