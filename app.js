@@ -255,7 +255,10 @@ function go(section,push=true){
   if(push)history.pushState({s:section,d:null,h:st.hub},'');
   render();window.scrollTo(0,0)}
 function openDetail(i){st.detail=i;history.pushState({s:st.section,d:i},'');render();window.scrollTo(0,0)}
-window.addEventListener('popstate',e=>{const s=e.state||{s:null,d:null};st.section=s.s;st.detail=s.d;st.prayers=!!s.p;st.nd=s.n||null;st.hub=s.h||null;st.query='';render()});
+window.addEventListener('popstate',e=>{
+  const v=document.querySelector('.pview');
+  if(v){if(v._close)v._close(true);return} // رجوع الموبايل بيقفل الصورة بس، والصفحة اللي تحتها زي ما هي
+  const s=e.state||{s:null,d:null};st.section=s.s;st.detail=s.d;st.prayers=!!s.p;st.nd=s.n||null;st.hub=s.h||null;st.query='';render()});
 history.replaceState({s:null,d:null},'');
 // ====== تثبيت التطبيق ======
 let deferredPrompt=null;
@@ -385,18 +388,21 @@ function canEnlarge(im){
   if(im.classList.contains('wide')||im.closest('.cover'))return false; // الصورة الرئيسية مش بتتكبر
   if(im.closest('a,button'))return false;
   const src=im.currentSrc||im.src||'';return !!src&&!/^data:/.test(src)}
+let _pvHist=false;
 function openPhoto(src){
   const d=document.createElement('div');d.className='pview';
   d.innerHTML=`<img src="${esc(src)}" alt=""><button class="px" aria-label="إغلاق">✕</button>`;
-  const close=()=>{d.remove();document.body.style.overflow=''};
+  const close=(fromPop)=>{d.remove();document.body.style.overflow='';_pvHist=false};
   d._close=close;
-  d.onclick=close;
-  document.body.appendChild(d);document.body.style.overflow='hidden'}
+  d.onclick=()=>{if(_pvHist)history.back();else close()};
+  document.body.appendChild(d);document.body.style.overflow='hidden';
+  // الصورة بتاخد خطوة في تاريخ المتصفح، عشان زرار الرجوع في الموبايل يقفلها هي بس وميخرجش من التطبيق
+  try{history.pushState(Object.assign({},history.state||{},{pv:1}),'');_pvHist=true}catch(e){_pvHist=false}}
 // زرار Escape بيقفل الصورة المكبّرة بنفس طريقة الدوس برّه — ومش بيعمل حاجة لو مفيش صورة مفتوحة
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'&&e.keyCode!==27)return;
   const v=document.querySelector('.pview');if(!v)return;
-  if(v._close)v._close();else{v.remove();document.body.style.overflow=''}
+  if(_pvHist)history.back();else if(v._close)v._close();else{v.remove();document.body.style.overflow=''}
   e.preventDefault()},true);
 let _pt=null;
 document.addEventListener('pointerdown',e=>{_pt={x:e.clientX,y:e.clientY}},true);
