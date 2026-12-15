@@ -5,13 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152C52">
 <link rel="preload" href="fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* المظهر: تلقائي زي الموبايل، أو فاتح، أو غامق — الاختيار محفوظ على الجهاز */
+(function(){var pref='auto';try{var v=localStorage.getItem('cg-theme');if(v==='light'||v==='dark'||v==='auto')pref=v}catch(e){}
+var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+function apply(){var dark=pref==='dark'||(pref==='auto'&&mq&&mq.matches);
+document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+document.documentElement.setAttribute('data-theme-pref',pref)}
+apply();
+if(mq){try{mq.addEventListener('change',apply)}catch(e){if(mq.addListener)mq.addListener(apply)}}
+window.__setTheme=function(v){pref=v;try{localStorage.setItem('cg-theme',v)}catch(e){}apply()};
+window.__themePref=function(){return pref}})();</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="دليل قريتنا ميت عفيف">
-<link rel="manifest" href="manifest.json?v=96">
+<link rel="manifest" href="manifest.json?v=97">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=96">
+<link rel="stylesheet" href="style.css?v=97">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="دليل قريتنا ميت عفيف">
 <meta property="og:title" content="دليل قريتنا ميت عفيف">
@@ -28,6 +38,6 @@
 <div id="synctag" aria-live="polite"></div>
 <script>(function(){var s=document.getElementById('splash');if(!s)return;try{if(sessionStorage.getItem('sp')){s.remove();return}sessionStorage.setItem('sp','1')}catch(e){}setTimeout(function(){s.classList.add('out');setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},400)},1400)})();
 (function(){try{var f=document.createElement('div');f.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden';f.appendChild(document.createElement('div'));f.appendChild(document.createElement('div'));document.body.appendChild(f);var ok=f.scrollHeight===1;document.body.removeChild(f);if(!ok)document.documentElement.className+=' nogap'}catch(e){}})();</script>
-<script src="app.js?v=96"></script>
+<script src="app.js?v=97"></script>
 </body>
 </html>

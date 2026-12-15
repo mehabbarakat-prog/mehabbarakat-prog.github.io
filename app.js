@@ -72,13 +72,14 @@ function youthBlock(){return `<div class="aboutv youth"><h2>رابطة شباب 
 function renderPrayers(){
   const t=prayerTimes(new Date());
   let hijri='';try{hijri=new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date())}catch(e){}
-  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>مواقيت الصلاة</h1></header><main>`;
+  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>مواقيت الصلاة</h1>${themeBtn()}</header><main>`;
   h+=`<div class="prhead"><div class="hj">🌙 ${hijri}</div><div class="loc">📍 ميت عفيف - مركز الباجور، المنوفية</div></div>`;
   h+='<div class="prcard">'+PRAYER_ROWS.map(p=>`<div class="prw" data-k="${p.k}"><span>${p.label}</span><b>${fmtT(t[p.k])}</b></div>`).join('')+'</div>';
   h+='<div class="prcd" id="pr-cd"></div>';
   h+='</main>'+nav();
   $.innerHTML=h;
   document.getElementById('back').onclick=()=>history.back();
+  wireTheme();
   $.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>go(b.dataset.n||null));
   tick()}
 function tick(){const n=nextPrayer();const cd=cdString(n);
@@ -437,9 +438,19 @@ function startNewsBar(){
   bar.onclick=()=>{st.nd={k:bar.dataset.k,i:+bar.dataset.i};history.pushState({s:null,d:null,n:st.nd},'');render();window.scrollTo(0,0)};
   if(it.length>1)window._nbT=setInterval(()=>{if(!document.body.contains(bar)){clearInterval(window._nbT);return}
     bar.classList.add('fade');setTimeout(()=>{n=(n+1)%it.length;show(n);bar.classList.remove('fade')},250)},4500)}
+// ====== زر المظهر: تنفيذ واحد مشترك لكل الشاشات ======
+function themePref(){return document.documentElement.getAttribute('data-theme-pref')||'auto'}
+function themeBtn(){const p=themePref();const ic=p==='dark'?'\u263e':p==='light'?'\u2600':'\u25d0';
+  const nm=p==='dark'?'غامق':p==='light'?'فاتح':'تلقائي زي الموبايل';
+  return `<button class="ib thmb" id="thm" aria-label="المظهر: ${nm}" title="المظهر: ${nm}">${ic}</button>`}
+function wireTheme(){const b=document.getElementById('thm');if(!b)return;
+  b.onclick=()=>{const cur=themePref();const next=cur==='auto'?'light':cur==='light'?'dark':'auto';
+    window.__setTheme(next);
+    toast(next==='auto'?'المظهر: تلقائي زي الموبايل':next==='light'?'المظهر: فاتح':'المظهر: غامق');
+    render()}}
 function renderHub(){
   const k=st.hub,all=hub[k]||[],list=all.filter(x=>!x.past);
-  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>أخبار وعروض</h1><button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
+  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>أخبار وعروض</h1>${themeBtn()}<button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
   if(st.loading)h+='<div class="bar"></div>';
   h+=`<div class="seg" role="tablist"><button role="tab" aria-selected="${k==='news'}" class="${k==='news'?'on':''}" data-h="news">📰 أخبار القرية</button><button role="tab" aria-selected="${k==='offers'}" class="${k==='offers'?'on':''}" data-h="offers">🏷️ عروض القرية</button></div>`;
   if(st.dlmiss)h+='<p class="empty dlmiss">الخبر أو العرض ده مش متاح دلوقتي — يمكن اتشال أو اتغير عنوانه.</p>';
@@ -453,7 +464,7 @@ function renderHub(){
 function renderNewsDetail(){
   const {k,i}=st.nd,x=(hub[k]||[])[i];
   if(!x){st.nd=null;return render()}
-  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${k==='news'?'خبر من القرية':'عرض من القرية'}</h1></header><main>`;
+  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${k==='news'?'خبر من القرية':'عرض من القرية'}</h1>${themeBtn()}</header><main>`;
   h+=`<article class="nw full ${k}"><span class="nt">${k==='news'?'📰 خبر':'🏷️ عرض'}</span><h3>${esc(x.title)}</h3>${(x.ts!=null||x.date)?`<small class="nwd">${esc(fmtHubDate(x))}</small>`:''}${x.image?`<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">`:''}${x.body?`<p>${esc(x.body)}</p>`:''}${x.phone?`<a class="btn f" href="${esc(telHref(x.phone))}">📞 ${esc(x.phone)}</a>`:''}<button class="btn o" id="shn">📤 مشاركة</button></article>`;
   h+='</main>'+nav();$.innerHTML=h;bind();
   const shn=document.getElementById('shn');if(shn)shn.onclick=()=>shareItem(k,x)}
@@ -491,7 +502,7 @@ function render(){
   const results=entries.filter(e=>(!sec||e.section===sec)&&(!st.query||matches(e,st.query))&&!(sec==='shops'&&st.shopTab==='pharm'&&!isPh(e))&&!((sec==='shops'||sec==='trades'||sec==='services')&&st.shopTab.startsWith('c:')&&norm(e.category||'')!==st.shopTab.slice(2)));
   const shopCats=[];if(sec==='shops'||sec==='trades'||sec==='services'){const m={};entries.filter(e=>e.section===sec&&(sec!=='shops'||!isPh(e))&&norm(e.category||'')).forEach(e=>{const k=norm(e.category);(m[k]=m[k]||{k,label:String(e.category).trim(),n:0}).n++});Object.values(m).filter(x=>x.n>=2).forEach(x=>shopCats.push(x));if(st.shopTab.startsWith('c:')&&!shopCats.some(x=>'c:'+x.k===st.shopTab))st.shopTab='all'}
   const routes=entries.filter(e=>e.section==='rides');
-  let h=`<header>${sec?'<button class="ib" id="back" aria-label="رجوع">→</button>':''}<h1>${sec?SECTIONS[sec].label:esc(CITY)}</h1>${sec?'':'<img class="logo" src="assets/logo.jpg" alt="شعار القرية">'}<button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
+  let h=`<header>${sec?'<button class="ib" id="back" aria-label="رجوع">→</button>':''}<h1>${sec?SECTIONS[sec].label:esc(CITY)}</h1>${sec?'':'<img class="logo" src="assets/logo.jpg" alt="شعار القرية">'}${themeBtn()}<button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
   if(st.loading)h+='<div class="bar"></div>';
   if(home)h+=`<div class="cover"><img src="assets/banner.jpg" alt="صورة ميت عفيف"></div><div class="banner"><div class="t"><small>دليلك في مكان واحد</small><b>قريتنا أقرب إليك</b><p>دوّر على محل، اعرف خط مواصلات، أو وصل لرقم خدمة في قريتنا.</p></div><div class="ic"><img src="assets/logo-card.jpg" alt="شعار القرية"></div></div>`;
     if(home&&!isStandalone()){h+=`<button class="install" id="ins">⬇️ تحميل التطبيق</button>`;if(st.installHelp)h+=`<div class="inshelp">${/iphone|ipad|ipod/i.test(navigator.userAgent)?'افتح الموقع في سفاري، دوس زر المشاركة (مربع عليه سهم لأعلى)، وبعدين اختار «إضافة إلى الشاشة الرئيسية».':'من قائمة كروم (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». وبعدها هتلاقي التطبيق على موبايلك زي أي تطبيق.'}</div>`}
@@ -528,6 +539,7 @@ function bind(){
   $.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>openDetail(+b.dataset.d));
   const bk=document.getElementById('back');if(bk)bk.onclick=()=>history.back();
   const rf=document.getElementById('rf');if(rf)rf.onclick=reload;
+  wireTheme();
   const ins=document.getElementById('ins');if(ins)ins.onclick=async()=>{
     if(deferredPrompt){try{deferredPrompt.prompt();await deferredPrompt.userChoice}catch(_){}deferredPrompt=null;render()}
     else{st.installHelp=!st.installHelp;render()}};
@@ -582,7 +594,7 @@ async function setMapBtn(e,fb){
 function renderDetail(e){
   const S=SECTIONS[e.section];
   let wa=e.whatsapp?e.whatsapp.replace(/[^\d]/g,''):'';if(/^0?1[0125]\d{8}$/.test(wa))wa='20'+wa.replace(/^0/,'');
-  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${S.label}</h1></header><main>`;
+  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${S.label}</h1>${themeBtn()}</header><main>`;
   const urls=String(e.image||'').split(/[\n|,]+/).map(x=>fixPhoto(x)).filter(Boolean);
   const isPlace=e.section==='places';
   const full=String(e.description||'').trim();
@@ -614,6 +626,7 @@ function renderDetail(e){
   if(wa)h+=`<a class="btn o" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 تواصل عبر واتساب</a>`;
   h+='</main>';$.innerHTML=h;startCoverFlip();
   document.getElementById('back').onclick=()=>history.back();
+  wireTheme();
   if(isPlace)setMapBtn(e,isLong?full:'');
   if(isPlace){const dh=document.getElementById('dh');if(dh){if(urls.length>1)bindAlbum(dh);else if(!urls.length)probePlace(dh,e)}}
   const cp=document.getElementById('cp');

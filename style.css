@@ -226,3 +226,66 @@ nav button span{width:min(64px,80%)}
 .photos img:not(.wide),.dhero img,.alb .sl img,.nw.full img,.aboutv img{cursor:zoom-in}
 .dhero .covbox{position:relative;width:100%;height:250px;background:#EDEAE2}
 .dhero .covbox img{position:static;inset:auto;display:block;width:100%;height:100%;object-fit:contain;background:#EDEAE2}
+
+/* ====== المظهر الغامق: نفس الهوية (كحلي + ذهبي) بتباين عالي للقراية بالليل ====== */
+html[data-theme="dark"]{--surface:#0A1526;--ink:#E9EFF7;--line:#243650}
+html[data-theme="dark"] body{background:var(--surface);color:var(--ink)}
+html[data-theme="dark"] header{background:linear-gradient(135deg,#081428,#0F2547 60%,#14305C);box-shadow:0 2px 10px rgba(0,0,0,.5)}
+html[data-theme="dark"] .search{background:#101F35;border-color:var(--line);color:var(--ink)}
+html[data-theme="dark"] .search::placeholder{color:#93A3B8}
+html[data-theme="dark"] .sec,html[data-theme="dark"] .card,html[data-theme="dark"] .applink,
+html[data-theme="dark"] .aboutv,html[data-theme="dark"] .prcard,html[data-theme="dark"] .shareapp,
+html[data-theme="dark"] .btn.o,html[data-theme="dark"] .hero{background:#101F35;border-color:var(--line);color:var(--ink)}
+html[data-theme="dark"] nav{background:#0C1B30;box-shadow:0 -1px 0 var(--line)}
+html[data-theme="dark"] nav button{color:#C6D3E4}
+html[data-theme="dark"] nav button.on{color:var(--gold2)}
+html[data-theme="dark"] nav button.on span{background:linear-gradient(135deg,#1B3A66,#122A4C)}
+html[data-theme="dark"] h2,html[data-theme="dark"] .sec b,html[data-theme="dark"] .card b,
+html[data-theme="dark"] .applink b,html[data-theme="dark"] .aboutv h2,html[data-theme="dark"] .prhead .hj,
+html[data-theme="dark"] .prw b,html[data-theme="dark"] .hero h3{color:#F2F6FB}
+html[data-theme="dark"] .sec .sub,html[data-theme="dark"] .card small,html[data-theme="dark"] .applink span,
+html[data-theme="dark"] .prhead .loc,html[data-theme="dark"] .empty,html[data-theme="dark"] .info div div,
+html[data-theme="dark"] .aboutv p{color:#AFBDD0}
+html[data-theme="dark"] .card .ci{background:#1B2D49}
+html[data-theme="dark"] .card .ch{color:#8697AE}
+html[data-theme="dark"] .photos img.rot{background:#132339}
+html[data-theme="dark"] .photos img,html[data-theme="dark"] .cover{border-color:var(--line)}
+html[data-theme="dark"] .btn.o{border-color:#3B5070;color:#EAF0F8}
+html[data-theme="dark"] .row a{color:#7FD3A2}
+html[data-theme="dark"] .info .i{color:#7FD3A2}
+html[data-theme="dark"] .info small{color:#DCE6F2}
+html[data-theme="dark"] .prw{color:#E9EFF7;border-bottom-color:var(--line)}
+html[data-theme="dark"] .prcd{color:#8FDCB0}
+html[data-theme="dark"] .inshelp{background:#2A2410;border-color:var(--gold);color:#F2E2B6}
+html[data-theme="dark"] .prc{background:linear-gradient(135deg,#0B1C36,#13305C 60%,#1B4276);border-color:rgba(200,162,75,.6)}
+html[data-theme="dark"] .banner{background:linear-gradient(135deg,#0B1C36,#13305C 60%,#1B4276)}
+html[data-theme="dark"] .btn.f{background:linear-gradient(135deg,#16325A,#1B4276)}
+html[data-theme="dark"] #toast,html[data-theme="dark"] #synctag{background:#16325A;border-color:rgba(200,162,75,.6)}
+
+/* مكمّل: الأسطح الفاتحة اللي فاضلة */
+html[data-theme="dark"] .seg{background:#132339}
+html[data-theme="dark"] .seg button{color:#C9D6E6}
+html[data-theme="dark"] .seg button.on{background:linear-gradient(135deg,#1B3A66,#122A4C);color:#fff}
+html[data-theme="dark"] .nw{background:#101F35;border-color:var(--line)}
+html[data-theme="dark"] .nw h3,html[data-theme="dark"] .about h2{color:#F2F6FB}
+html[data-theme="dark"] .nw small,html[data-theme="dark"] .nw p,html[data-theme="dark"] .about p{color:#AFBDD0}
+html[data-theme="dark"] .nw .nwd{background:#1A2B44;border-color:var(--line);color:#B9C7D8}
+html[data-theme="dark"] .nw img{background:#132339}
+html[data-theme="dark"] .nw.full .nt{background:#1B3A6B;color:#DCE8F7}
+html[data-theme="dark"] .nw.full.offers .nt{background:#4A3A12;color:#FBE7B5}
+html[data-theme="dark"] .nbar{background:#101F35;border-color:var(--line)}
+html[data-theme="dark"] .nbar .ntt{color:#F2F6FB}
+html[data-theme="dark"] .nbar .nt{background:#4A3A12;color:#FBE7B5}
+html[data-theme="dark"] .nbar.news .nt{background:#1B3A6B;color:#DCE8F7}
+html[data-theme="dark"] .nbar .nch{color:#8697AE}
+html[data-theme="dark"] .nbar .nd i{background:#3B5070}
+html[data-theme="dark"] .nbar .nd i.on{background:var(--gold)}
+html[data-theme="dark"] .dhero,html[data-theme="dark"] .dhero .cap{background:#101F35}
+html[data-theme="dark"] .dhero img{background:#132339}
+html[data-theme="dark"] .dhero .cap h3,html[data-theme="dark"] .dhero.noimg .cap h3{color:#F2F6FB}
+html[data-theme="dark"] .dhero .cap p,html[data-theme="dark"] .dhero.noimg .cap p{color:#AFBDD0}
+html[data-theme="dark"] .alb{background:#132339}
+html[data-theme="dark"] .drv,html[data-theme="dark"] .applink{background:#101F35;border-color:var(--line)}
+
+/* زر المظهر: ما يزحّمش العنوان على الهيدرات الضيقة (عنوان سطر واحد دايمًا) */
+header h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
