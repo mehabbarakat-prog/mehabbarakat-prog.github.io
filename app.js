@@ -518,7 +518,8 @@ function render(){
   $.innerHTML=h;
   bind();startNewsBar();startCoverFlip();
   if(home)startGallery();else stopGallery();
-  if(focus){const q=document.getElementById('q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+  if(focus){const q=document.getElementById('q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+  tick()} // عشان الساعة والعدّاد يظهروا فورًا مع أي رسم، من غير ثانية فاضية
 function bind(){
   $.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{st.shopTab=b.dataset.sh;render()});
   const onc=$.querySelector('.seg.chips .on');if(onc)onc.scrollIntoView({block:'nearest',inline:'center'});
