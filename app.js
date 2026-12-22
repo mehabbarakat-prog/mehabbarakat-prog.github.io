@@ -632,7 +632,7 @@ function renderHub(){
   if(!list.length)h+=`<p class="empty">${k==='news'?'مفيش أخبار دلوقتي.<br>أول ما يتضاف خبر جديد هيظهر هنا.':'مفيش عروض دلوقتي.<br>أول ما يتضاف عرض جديد هيظهر هنا.'}</p>`;
   h+=list.map(x=>`<button class="nw tap" data-ni="${all.indexOf(x)}"><h3>${esc(x.title)}</h3>${(x.ts!=null||x.date)?`<small class="nwd">${esc(fmtHubDate(x))}</small>`:''}${x.body?`<p class="pv">${esc(x.body)}</p>`:''}<span class="nch">‹</span></button>`).join('');
   h+='</main>'+nav();
-  $.innerHTML=h;bind();
+  $.innerHTML=h;bind();try{miniRadio()}catch(e){}
   $.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{sfx('tab');st.hub=b.dataset.h;st.dlmiss=false;history.replaceState({s:null,d:null,h:st.hub},'');render();window.scrollTo(0,0)});
   $.querySelectorAll('[data-ni]').forEach(b=>b.onclick=()=>{sfx('open');st.nd={k,i:+b.dataset.ni};history.pushState({s:null,d:null,h:st.hub,n:st.nd},'');render();window.scrollTo(0,0)});
 }
@@ -641,7 +641,7 @@ function renderNewsDetail(){
   if(!x){st.nd=null;return render()}
   let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${k==='news'?'خبر من القرية':'عرض من القرية'}</h1></header><main>`;
   h+=`<article class="nw full ${k}"><span class="nt">${k==='news'?'📰 خبر':'🏷️ عرض'}</span><h3>${esc(x.title)}</h3>${(x.ts!=null||x.date)?`<small class="nwd">${esc(fmtHubDate(x))}</small>`:''}${x.image?`<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">`:''}${x.body?`<p>${esc(x.body)}</p>`:''}${x.phone?`<a class="btn f" href="${esc(telHref(x.phone))}">📞 ${esc(fmtPhone(x.phone))}</a>`:''}<button class="btn o" id="shn">📤 مشاركة</button></article>`;
-  h+='</main>'+nav();$.innerHTML=h;bind();
+  h+='</main>'+nav();$.innerHTML=h;bind();try{miniRadio()}catch(e){}
   const shn=document.getElementById('shn');if(shn)shn.onclick=()=>shareItem(k,x)}
 // ====== لينكات مباشرة لخبر أو عرض ======
 // كل خبر/عرض ليه معرّف ثابت مشتق من عنوانه، فاللينك بيفتح العنصر نفسه على طول
@@ -733,7 +733,7 @@ function loadHls(){
     document.head.appendChild(s)});
   return RADIO_LOADING}
 // شريط صغير بيبان فوق الشريط السفلي طول ما الإذاعة شغالة، وبيقعد مع التنقل
-function dockNavH(){const n=document.querySelector('nav');return n&&n.offsetHeight?n.offsetHeight:66}
+function dockNavH(){const n=document.querySelector('nav');return n&&n.offsetHeight?n.offsetHeight:0}
 function miniRadio(){
   const onRadioPage=st.detail!=null&&entries[st.detail]&&entries[st.detail].stream;
   const showRadio=!!RADIO_ON&&!onRadioPage;
@@ -912,7 +912,7 @@ function renderDetail(e){
   if(!e.drivers&&!e.stream&&(e.section!=='places'||e.phone))h+=infoRow('📞','رقم التواصل',fmtPhone(e.phone)||'هيتضاف بعد التحقق',!!e.phone);
   if(!e.drivers&&e.phone)h+=`<a class="btn f" href="${esc(telHref(e.phone))}">📞 اتصل الآن</a><button class="btn o" id="cp">⧉ نسخ الرقم</button>`;
   if(wa)h+=`<a class="btn o" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 تواصل عبر واتساب</a>`;
-  h+='</main>';$.innerHTML=h;startCoverFlip();
+  h+='</main>';$.innerHTML=h;startCoverFlip();try{miniRadio()}catch(e){}
   document.getElementById('back').onclick=()=>history.back();
   wireTheme();wireSnd();wireRadio(e);
   if(isPlace)setMapBtn(e,isLong?full:'');
