@@ -282,6 +282,17 @@ function isStandalone(){return(window.matchMedia&&window.matchMedia('(display-mo
 // ====== العرض ======
 function card(e){const i=entries.indexOf(e);const S=SECTIONS[e.section];
   return `<div class="card" data-d="${i}"><div class="ci">${S.icon}</div><div class="tx"><b>${esc(e.title)}</b><small>${esc(e.section==='trades'?([e.description,e.location].filter(Boolean).join(' • ')||S.label):(e.section==='contacts'?(e.description||''):e.section==='shops'?([e.category,e.location].filter(Boolean).join(' • ')||S.label):e.section==='services'?([e.category,e.route||e.location].filter(Boolean).join(' • ')||S.label):(e.route||e.location||S.label)))}</small></div><div class="ch">‹</div></div>`}
+// رقم مصري للعرض زي ما بنقوله: 201100350046 -> 01100350046، والأرضي والخدمات زي ما هي
+function fmtPhone(p){
+  const raw=String(p==null?'':p).trim();if(!raw)return raw;
+  let d=raw.replace(/[^\d+]/g,'').replace(/\D/g,'');
+  if(!d)return raw;
+  if(/^0020/.test(d))d=d.slice(4);
+  else if(/^20\d{9,11}$/.test(d))d=d.slice(2);
+  if(/^1[0125]\d{8}$/.test(d))return '0'+d;
+  if(d.length>=8&&d.charAt(0)!=='0'&&/^[2-9]/.test(d))return '0'+d;
+  return d;
+}
 function telHref(p){let d=String(p).replace(/[^\d+]/g,'');if(/^20\d{10}$/.test(d))d='+'+d;else if(/^1[0125]\d{8}$/.test(d))d='+20'+d;return 'tel:'+d}
 function infoRow(icon,label,val,ph){return `<div class="info"><span class="i">${icon}</span><div><small>${label}</small><div class="${ph?'ph':''}">${esc(val)}</div></div></div>`}
 function nav(){
@@ -477,7 +488,7 @@ function renderNewsDetail(){
   const {k,i}=st.nd,x=(hub[k]||[])[i];
   if(!x){st.nd=null;return render()}
   let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${k==='news'?'خبر من القرية':'عرض من القرية'}</h1>${themeBtn()}</header><main>`;
-  h+=`<article class="nw full ${k}"><span class="nt">${k==='news'?'📰 خبر':'🏷️ عرض'}</span><h3>${esc(x.title)}</h3>${(x.ts!=null||x.date)?`<small class="nwd">${esc(fmtHubDate(x))}</small>`:''}${x.image?`<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">`:''}${x.body?`<p>${esc(x.body)}</p>`:''}${x.phone?`<a class="btn f" href="${esc(telHref(x.phone))}">📞 ${esc(x.phone)}</a>`:''}<button class="btn o" id="shn">📤 مشاركة</button></article>`;
+  h+=`<article class="nw full ${k}"><span class="nt">${k==='news'?'📰 خبر':'🏷️ عرض'}</span><h3>${esc(x.title)}</h3>${(x.ts!=null||x.date)?`<small class="nwd">${esc(fmtHubDate(x))}</small>`:''}${x.image?`<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">`:''}${x.body?`<p>${esc(x.body)}</p>`:''}${x.phone?`<a class="btn f" href="${esc(telHref(x.phone))}">📞 ${esc(fmtPhone(x.phone))}</a>`:''}<button class="btn o" id="shn">📤 مشاركة</button></article>`;
   h+='</main>'+nav();$.innerHTML=h;bind();
   const shn=document.getElementById('shn');if(shn)shn.onclick=()=>shareItem(k,x)}
 // ====== لينكات مباشرة لخبر أو عرض ======
@@ -502,7 +513,7 @@ function deepLinkMissing(){
   st.hub='news';st.section=null;st.nd=null;st.detail=null;st.dlmiss=true;
   history.replaceState({s:null,d:null,h:'news'},'');
   render();toast('الخبر أو العرض ده مش متاح دلوقتي');return true}
-function shareText(k,x){const body=String(x.body||'').trim();return (k==='news'?'📰 ':'🏷️ ')+x.title+(body?'\n'+(body.length>240?body.slice(0,240).trim()+'...':body):'')+(x.phone?'\n📞 '+x.phone:'')+'\n\n'+CITY}
+function shareText(k,x){const body=String(x.body||'').trim();return (k==='news'?'📰 ':'🏷️ ')+x.title+(body?'\n'+(body.length>240?body.slice(0,240).trim()+'...':body):'')+(x.phone?'\n📞 '+fmtPhone(x.phone):'')+'\n\n'+CITY}
 async function shareItem(k,x){const url=itemUrl(k,x),txt=shareText(k,x);if(navigator.share){try{await navigator.share({title:x.title,text:txt,url})}catch(_){}}else{try{await navigator.clipboard.writeText(txt+'\n'+url);toast('اتنسخ الخبر مع اللينك')}catch(_){toast(url)}}}
 function render(){
   if(st.prayers)return renderPrayers();
@@ -632,8 +643,8 @@ function renderDetail(e){
   if(!e.drivers&&e.driver)h+=infoRow('👤','السائق',e.driver);
   if(e.route)h+=infoRow('🛣️','خط السير',e.route);
   if(e.fare)h+=infoRow('💰','الأجرة',e.fare);
-  if(e.drivers){h+=`<h2 class="drh">السواقين</h2>`;e.drivers.forEach(d=>{h+=`<div class="drv"><div class="dn">👤 ${esc(d.name||'سواق')}</div>${[d.phone,d.phone2].filter(Boolean).map((p,k)=>`<a class="btn ${k?'o':'f'}" href="${esc(telHref(p))}" style="margin-bottom:8px">📞 اتصل&nbsp;<span dir=ltr>${esc(p)}</span></a>`).join('')||`<div class="ph">رقمه هيتضاف بعد التحقق</div>`}</div>`})}
-  if(!e.drivers&&(e.section!=='places'||e.phone))h+=infoRow('📞','رقم التواصل',e.phone||'هيتضاف بعد التحقق',!!e.phone);
+  if(e.drivers){h+=`<h2 class="drh">السواقين</h2>`;e.drivers.forEach(d=>{h+=`<div class="drv"><div class="dn">👤 ${esc(d.name||'سواق')}</div>${[d.phone,d.phone2].filter(Boolean).map((p,k)=>`<a class="btn ${k?'o':'f'}" href="${esc(telHref(p))}" style="margin-bottom:8px">📞 اتصل&nbsp;<span dir=ltr>${esc(fmtPhone(p))}</span></a>`).join('')||`<div class="ph">رقمه هيتضاف بعد التحقق</div>`}</div>`})}
+  if(!e.drivers&&(e.section!=='places'||e.phone))h+=infoRow('📞','رقم التواصل',fmtPhone(e.phone)||'هيتضاف بعد التحقق',!!e.phone);
   if(!e.drivers&&e.phone)h+=`<a class="btn f" href="${esc(telHref(e.phone))}">📞 اتصل الآن</a><button class="btn o" id="cp">⧉ نسخ الرقم</button>`;
   if(wa)h+=`<a class="btn o" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 تواصل عبر واتساب</a>`;
   h+='</main>';$.innerHTML=h;startCoverFlip();
@@ -642,7 +653,7 @@ function renderDetail(e){
   if(isPlace)setMapBtn(e,isLong?full:'');
   if(isPlace){const dh=document.getElementById('dh');if(dh){if(urls.length>1)bindAlbum(dh);else if(!urls.length)probePlace(dh,e)}}
   const cp=document.getElementById('cp');
-  if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(e.phone)}catch(_){const t=document.createElement('textarea');t.value=e.phone;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast('تم نسخ الرقم')}}
+  if(cp)cp.onclick=async()=>{const pn=fmtPhone(e.phone);try{await navigator.clipboard.writeText(pn)}catch(_){const t=document.createElement('textarea');t.value=pn;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast('تم نسخ الرقم')}}
 // ====== تحديث تلقائي كل 30 ثانية (والصفحة ظاهرة) ======
 let pollDelay=30000,pollBusy=false,pollT=null,lastTouch=Date.now(),lastDataAt=0;
 ['touchstart','click','keydown','scroll','mousemove'].forEach(ev=>window.addEventListener(ev,()=>{lastTouch=Date.now()},{passive:true}));
