@@ -455,6 +455,22 @@ function themePref(){return document.documentElement.getAttribute('data-theme-pr
 function themeBtn(){const p=themePref();const ic=p==='dark'?'\u263e':p==='light'?'\u2600':'\u25d0';
   const nm=p==='dark'?'غامق':p==='light'?'فاتح':'تلقائي زي الموبايل';
   return `<button class="ib thmb" id="thm" aria-label="المظهر: ${nm}" title="المظهر: ${nm}">${ic}</button>`}
+// ====== أضف محلك: رسالة واتساب جاهزة لصاحب المحل ======
+// الرقم: صف «محمد ايهاب بركات» في تبويب أرقام مهمة بالشيت (201000179581)
+const ADD_SHOP_PHONE='201000179581';
+function addShopText(){
+  return 'عايز أضيف محلي على دليل قريتنا ميت عفيف 🏪\n\n'
+    +'اسم المحل: \n'
+    +'النوع (بقالة / صيدلية / حلواني / ورشة / غير كده): \n'
+    +'رقم التليفون: \n'
+    +'المكان (الشارع أو علامة قريبة): \n\n'
+    +'ولو تحب تبعت صورة للمحل، ابعتها مع الرسالة 📷';
+}
+function addShopUrl(){return 'https://wa.me/'+ADD_SHOP_PHONE+'?text='+encodeURIComponent(addShopText())}
+function addShopBlock(){
+  return `<div class="addshop"><div class="ast"><b>أضف محلك للدليل</b><span>ابعت اسم المحل ونوعه ورقمه ومكانه على واتساب، ونضيفه في الدليل.</span></div>`
+    +`<a class="asb" id="addshop" href="${esc(addShopUrl())}" target="_blank" rel="noopener">${WA_SVG}<span>أضف محلك</span></a></div>`;
+}
 // ====== زر الصوت: نفس فكرة زر المظهر، تنفيذ واحد لكل الشاشات ======
 const SPK_ON='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.2v5.6h3.6L13 19V5L7.6 9.2H4z" fill="currentColor" stroke="none"/><path d="M16.4 8.6a5 5 0 0 1 0 6.8"/><path d="M18.9 6.2a8.6 8.6 0 0 1 0 11.6"/></svg>';
 const SPK_OFF='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.2v5.6h3.6L13 19V5L7.6 9.2H4z" fill="currentColor" stroke="none"/><path d="M16.6 9.4l4.8 5.2M21.4 9.4l-4.8 5.2"/></svg>';
@@ -546,6 +562,7 @@ function render(){
     if(!sec)h+='<h2>نتائج البحث</h2>';
     if(!results.length)h+=`<p class="empty">${st.query?'مفيش نتائج للكلمة دي. جرّب اسم أو منطقة تانية.':(sec==='shops'&&st.shopTab==='pharm'?'لسه مفيش صيدليات مضافة.<br>أول ما تتضاف صيدلية هتظهر هنا.':sec==='trades'?'لسه مفيش أصحاب مهن مضافين.<br>أول ما يتضاف أسطى هيظهر هنا.':'لسه مفيش بيانات متاحة في القسم ده.')}</p>`;
     h+=results.map(card).join('');
+  if(sec==='shops')h+=addShopBlock();
   }
   h+='</main>'+nav();
   const focus=document.activeElement&&document.activeElement.id==='q';

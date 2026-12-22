@@ -304,3 +304,14 @@ html[data-theme="dark"] .sndrow .si{color:#AFBDD0}
 html[data-theme="dark"] .sw{background:#243650;border-color:#3B5070}
 html[data-theme="dark"] .sw i{background:#E9EFF7}
 html[data-theme="dark"] .sw.on{background:linear-gradient(135deg,#1B3A66,#122A4C);border-color:var(--gold)}
+
+/* أضف محلك: سطر هادي في آخر المحلات */
+.addshop{display:flex;align-items:center;gap:12px;background:#fff;border:1px dashed #9FB0C9;border-radius:16px;padding:12px 14px;margin:18px 0 4px}
+.addshop .ast{flex:1;min-width:0}
+.addshop b{display:block;font-size:15px;font-weight:800;color:var(--navy)}
+.addshop span{display:block;font-size:12px;line-height:1.65;color:#5D6B7A;margin-top:3px}
+.addshop .asb{display:flex;align-items:center;gap:6px;flex:none;background:#25D366;color:#fff;border-radius:12px;padding:11px 13px;font:inherit;font-weight:800;font-size:13px;text-decoration:none;box-shadow:0 2px 6px rgba(37,211,102,.20)}
+.addshop .asb svg{flex:none}
+html[data-theme="dark"] .addshop{background:#101F35;border-color:#3B5070}
+html[data-theme="dark"] .addshop b{color:#F2F6FB}
+html[data-theme="dark"] .addshop span{color:#AFBDD0}
