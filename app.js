@@ -125,6 +125,7 @@ const ALIASES={
 // ====== أدوات ======
 const norm=s=>String(s||'').toLowerCase().trim().replace(/[أإآٱ]/g,'ا').replace(/[ىی]/g,'ي').replace(/ة/g,'ه').replace(/[ـ\u064B-\u065F]/g,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const slug=s=>norm(s).replace(/[^\u0621-\u064Aa-z0-9\s-]/g,'').trim().replace(/[\s-]+/g,'-');
+const catNorm=c=>norm(c).replace(/^ال/,'');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // يحوّل أي لينك مشاركة من جوجل درايف لصيغة الصورة الشغالة
 // ====== صور محفوظة جوه التطبيق: images-map.json بيربط لينك الشيت بالصورة المنزّلة ======
@@ -670,8 +671,8 @@ function render(){
   if(st.detail!=null&&entries[st.detail]){return renderDetail(entries[st.detail])}
   const sec=st.section,home=!sec&&!st.query;
   const isPh=e=>norm((e.title||'')+' '+(e.description||'')).includes('صيدل');
-  const results=entries.filter(e=>(!sec||e.section===sec)&&(!st.query||matches(e,st.query))&&!(sec==='shops'&&st.shopTab==='pharm'&&!isPh(e))&&!((sec==='shops'||sec==='trades'||sec==='services')&&st.shopTab.startsWith('c:')&&norm(e.category||'')!==st.shopTab.slice(2)));
-  const shopCats=[];if(sec==='shops'||sec==='trades'||sec==='services'){const m={};entries.filter(e=>e.section===sec&&(sec!=='shops'||!isPh(e))&&norm(e.category||'')).forEach(e=>{const k=norm(e.category);(m[k]=m[k]||{k,label:String(e.category).trim(),n:0}).n++});Object.values(m).filter(x=>x.n>=2).forEach(x=>shopCats.push(x));if(st.shopTab.startsWith('c:')&&!shopCats.some(x=>'c:'+x.k===st.shopTab))st.shopTab='all'}
+  const results=entries.filter(e=>(!sec||e.section===sec)&&(!st.query||matches(e,st.query))&&!(sec==='shops'&&st.shopTab==='pharm'&&!isPh(e))&&!((sec==='shops'||sec==='trades'||sec==='services')&&st.shopTab.startsWith('c:')&&catNorm(e.category||'')!==st.shopTab.slice(2)));
+  const shopCats=[];if(sec==='shops'||sec==='trades'||sec==='services'){const m={};entries.filter(e=>e.section===sec&&(sec!=='shops'||!isPh(e))&&catNorm(e.category||'')).forEach(e=>{const k=catNorm(e.category);(m[k]=m[k]||{k,label:String(e.category).trim(),n:0}).n++});Object.values(m).filter(x=>x.n>=2).forEach(x=>shopCats.push(x));if(st.shopTab.startsWith('c:')&&!shopCats.some(x=>'c:'+x.k===st.shopTab))st.shopTab='all'}
   const routes=entries.filter(e=>e.section==='rides');
   const favN=entries.filter(favHas).length;
   let h=`<header>${sec?'<button class="ib" id="back" aria-label="رجوع">→</button>':''}<h1>${sec?SECTIONS[sec].label:esc(CITY)}</h1>${sec?'':'<img class="logo" src="assets/logo.jpg" alt="شعار القرية">'}${favBtn(favN)}${themeBtn()}<button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
@@ -681,8 +682,12 @@ function render(){
   if(home)h+=`<div class="shareRow"><button class="shareapp" id="sh">📤 مشاركة التطبيق</button><a class="fbbtn" href="https://www.facebook.com/share/1A3P2eHvvK/" target="_blank" rel="noopener" aria-label="صفحة قريتنا ميت عفيف على فيسبوك">${FB_SVG}<span>فيسبوك</span></a></div>`;
   if(home)h+=prayerCard()+sndRow();
   h+=`<input class="search" id="q" type="search" placeholder="${sec?'ابحث في '+SECTIONS[sec].label:'ابحث عن محل، خط أو خدمة'}" value="${esc(st.query)}">`;
-  if(sec==='shops')h+=`<div class="seg chips" style="margin-top:12px"><button data-sh="all" class="${st.shopTab==='all'?'on':''}">الكل</button><button data-sh="pharm" class="${st.shopTab==='pharm'?'on':''}">الصيدليات</button>${shopCats.map(x=>`<button data-sh="c:${esc(x.k)}" class="${st.shopTab==='c:'+x.k?'on':''}">${esc(x.label)}</button>`).join('')}</div>`;
-  if((sec==='trades'||sec==='services')&&shopCats.length)h+=`<div class="seg chips" style="margin-top:12px"><button data-sh="all" class="${st.shopTab==='all'?'on':''}">الكل</button>${shopCats.map(x=>`<button data-sh="c:${esc(x.k)}" class="${st.shopTab==='c:'+x.k?'on':''}">${esc(x.label)}</button>`).join('')}</div>`;
+  const PINNED=[{k:'pharm',label:'الصيدليات'},{k:'c:'+catNorm('عيادات'),label:'العيادات'}];
+  const restCats=shopCats.filter(x=>!PINNED.some(p=>p.k==='c:'+x.k));
+  const pinChips=PINNED.filter(p=>p.k==='pharm'?(sec==='shops'):entries.some(e=>e.section===sec&&catNorm(e.category||'')===p.k.slice(2)));
+  const chipsHtml=(pins)=>`<div class="seg chips" style="margin-top:12px"><button data-sh="all" class="${st.shopTab==='all'?'on':''}">الكل</button>${pins.map(p=>`<button data-sh="${esc(p.k)}" class="${st.shopTab===p.k?'on':''}">${esc(p.label)}</button>`).join('')}${restCats.map(x=>`<button data-sh="c:${esc(x.k)}" class="${st.shopTab==='c:'+x.k?'on':''}">${esc(x.label)}</button>`).join('')}</div>`;
+  if(sec==='shops')h+=chipsHtml(pinChips);
+  else if((sec==='trades'||sec==='services')&&(shopCats.length||pinChips.length))h+=chipsHtml(pinChips);
   if(home){
     const TILE_ORDER=['shops','trades','tukTuks','rides','contacts','hub','services','places'];
     const tiles={...SECTIONS,hub:{label:'أخبار وعروض',sub:'آخر الأخبار والعروض',icon:'📰',tint:'#F4E3C8'}};
