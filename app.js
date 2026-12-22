@@ -733,16 +733,28 @@ function loadHls(){
     document.head.appendChild(s)});
   return RADIO_LOADING}
 // شريط صغير بيبان فوق الشريط السفلي طول ما الإذاعة شغالة، وبيقعد مع التنقل
+function dockNavH(){const n=document.querySelector('nav');return n&&n.offsetHeight?n.offsetHeight:66}
 function miniRadio(){
-  let el=document.getElementById('mini');
   const onRadioPage=st.detail!=null&&entries[st.detail]&&entries[st.detail].stream;
-  if(!RADIO_ON||onRadioPage){if(el)el.remove();return}
-  if(!el){el=document.createElement('div');el.id='mini';el.className='mini';document.body.appendChild(el)}
-  el.innerHTML='<span class="mi">📻</span><span class="mt"><b>إذاعة القرآن الكريم</b><small>شغالة دلوقتي</small></span><button class="mb" id="mstop" aria-label="وقف البث">⏹</button>';
-  el.onclick=()=>{const i=entries.findIndex(e=>e&&e.stream);if(i<0)return;st.prayers=false;st.fav=false;st.nd=null;st.hub=null;openDetail(i)};
-  const b=el.querySelector('#mstop');
-  b.onclick=ev=>{ev.stopPropagation();stopRadio()};
-  el.classList.add('on')}
+  const showRadio=!!RADIO_ON&&!onRadioPage;
+  const showFav=!st.fav;
+  let el=document.getElementById('dock');
+  document.documentElement.style.setProperty('--navh',dockNavH()+'px');
+  if(!showRadio&&!showFav){if(el)el.remove();document.documentElement.style.setProperty('--dock','0px');return}
+  if(!el){el=document.createElement('div');el.id='dock';el.className='dock';el.innerHTML='<div class="in"></div>';document.body.appendChild(el)}
+  const box=el.querySelector('.in');
+  const favN=entries.filter(favHas).length;
+  let h='';
+  if(showFav)h+='<button class="fbar" id="dfav" aria-label="المفضلة"><span class="fi">'+favSvg(favN>0)+'</span><span class="ft">المفضلة</span>'+(favN?'<i class="fn">'+favN+'</i>':'')+'<span class="fc">‹</span></button>';
+  if(showRadio)h+='<div class="mini" id="mini" role="button" tabindex="0" aria-label="إذاعة القرآن الكريم — شغالة"><span class="mi">📻</span><span class="mt"><b>إذاعة القرآن الكريم</b><small>شغالة دلوقتي</small></span><button class="mb" id="mstop" aria-label="وقف البث">⏹</button></div>';
+  box.innerHTML=h;
+  const fb=box.querySelector('#dfav');
+  if(fb)fb.onclick=()=>{sfx('open');st.fav=true;st.detail=null;st.prayers=false;st.nd=null;st.hub=null;history.pushState({s:st.section,d:null,f:1},'');render();window.scrollTo(0,0)};
+  const mb=box.querySelector('#mini');
+  if(mb)mb.onclick=()=>{const i=entries.findIndex(e=>e&&e.stream);if(i<0)return;st.prayers=false;st.fav=false;st.nd=null;st.hub=null;openDetail(i)};
+  const sb=box.querySelector('#mstop');
+  if(sb)sb.onclick=ev=>{ev.stopPropagation();stopRadio()};
+  document.documentElement.style.setProperty('--dock',(box.offsetHeight+16)+'px')}
 function radioUI(){
   const b=document.getElementById('rdbtn'),s=document.getElementById('rdst');
   if(b)b.textContent=RADIO_ON?'⏹ وقف البث':'▶ اسمع البث المباشر';
