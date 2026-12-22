@@ -334,3 +334,22 @@ html[data-theme="dark"] .ohp.on{color:#9BE7BA;background:#12301F;border-color:#2
 html[data-theme="dark"] .ohp.on i{background:#4CC97F}
 html[data-theme="dark"] .ohp.off{color:#C2CEDD;background:#1A2B44;border-color:#2E425E}
 html[data-theme="dark"] .ohp.off i{background:#8697AE}
+
+
+/* المفضلة: نجمة صغيرة على الكارت، وزرار فوق بيجمعهم */
+.favb{flex:none;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:0;background:transparent;padding:0;cursor:pointer;color:#B9C4D0;line-height:0}
+.favb svg{width:19px;height:19px;display:block}
+.favb.on{color:#C9922B}
+.favb:active{transform:scale(.92)}
+.favh{position:relative}
+.favh svg{width:19px;height:19px;display:block;color:#B9C4D0}
+.favh i{position:absolute;top:-2px;left:-2px;min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:#C9922B;color:#fff;font-size:9px;font-weight:800;font-style:normal;display:flex;align-items:center;justify-content:center;line-height:1}
+.favnote{margin:2px 2px 12px;font-size:12px;color:#71808F}
+html[data-theme="dark"] .favb,html[data-theme="dark"] .favh svg{color:#5D708A}
+html[data-theme="dark"] .favb.on{color:#F0C05A}
+html[data-theme="dark"] .favnote{color:#93A3B8}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) .favb,html:not([data-theme="light"]) .favh svg{color:#5D708A}
+  html:not([data-theme="light"]) .favb.on{color:#F0C05A}
+  html:not([data-theme="light"]) .favnote{color:#93A3B8}
+}

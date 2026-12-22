@@ -234,7 +234,7 @@ function matches(e,text){
 let entries=BUNDLED;
 try{const c=JSON.parse(localStorage.getItem('cg-data')||'null');if(Array.isArray(c)&&c.length)entries=c}catch(e){}
 try{const c=localStorage.getItem('cg-city');if(c){CITY=c;document.title=c}}catch(e){}
-let st={shopTab:'all',hub:null,nd:null,section:null,query:'',loading:false,detail:null,installHelp:false,prayers:false,dlmiss:false};
+let st={shopTab:'all',hub:null,nd:null,section:null,query:'',loading:false,detail:null,installHelp:false,prayers:false,dlmiss:false,fav:false};
 const $=document.getElementById('app');
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
 async function shareApp(){const d={title:CITY,text:'دليل '+CITY+' - خدمات القرية في تطبيق واحد',url:APP_LINK};if(navigator.share){try{await navigator.share(d)}catch(_){}}else{try{await navigator.clipboard.writeText(APP_LINK);toast('اتنسخ لينك التطبيق')}catch(_){toast(APP_LINK)}}}
@@ -263,14 +263,14 @@ async function reload(){
 function go(section,push=true){
   sfx('open');
   st.hub=section==='hub'?(st.hub||'news'):null;if(section==='hub')section=null;st.nd=null;
-  st.section=section;st.shopTab='all';st.query='';st.detail=null;st.prayers=false;st.dlmiss=false;
+  st.section=section;st.shopTab='all';st.query='';st.detail=null;st.prayers=false;st.dlmiss=false;st.fav=false;
   if(push)history.pushState({s:section,d:null,h:st.hub},'');
   render();window.scrollTo(0,0)}
 function openDetail(i){sfx('open');st.detail=i;history.pushState({s:st.section,d:i},'');render();window.scrollTo(0,0)}
 window.addEventListener('popstate',e=>{
   const v=document.querySelector('.pview');
   if(v){if(v._close)v._close(true);return} // رجوع الموبايل بيقفل الصورة بس، والصفحة اللي تحتها زي ما هي
-  const s=e.state||{s:null,d:null};st.section=s.s;st.detail=s.d;st.prayers=!!s.p;st.nd=s.n||null;st.hub=s.h||null;st.query='';sfx('back');render()});
+  const s=e.state||{s:null,d:null};st.section=s.s;st.detail=s.d;st.prayers=!!s.p;st.nd=s.n||null;st.hub=s.h||null;st.fav=!!s.f;st.query='';sfx('back');render()});
 history.replaceState({s:null,d:null},'');
 // ====== تثبيت التطبيق ======
 let deferredPrompt=null;
@@ -278,6 +278,29 @@ let deferredPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;render()});
 window.addEventListener('appinstalled',()=>{deferredPrompt=null;render()});
 function isStandalone(){return(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+// ====== المفضلة: نجمة على الكارت، بتتحفظ على الموبايل (من غير حساب ولا نت) ======
+const FAV_SECTIONS=['shops','trades','tukTuks'];
+const FAV_STAR='M12 2.8l2.85 5.8 6.4.93-4.63 4.51 1.1 6.37L12 17.4l-5.72 3.01 1.1-6.37L2.75 9.53l6.4-.93z';
+let FAV={};
+try{const c=JSON.parse(localStorage.getItem('cg-fav')||'null');if(c&&typeof c==='object')FAV=c}catch(e){}
+const favKey=e=>e.section+':'+slug(e.title);
+const favHas=e=>!!FAV[favKey(e)];
+function favSave(){try{localStorage.setItem('cg-fav',JSON.stringify(FAV))}catch(e){}}
+function favSvg(on){
+  const p=on?100:0;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${FAV_STAR}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="${FAV_STAR}" fill="currentColor" stroke="none" style="clip-path:inset(0 ${100-p}% 0 0)"/></svg>`}
+function favToggle(i){
+  const e=entries[i];if(!e)return;
+  const k=favKey(e);
+  if(FAV[k]){delete FAV[k];toast('اتشالت من المفضلة')}else{FAV[k]=1;toast('اتحفظت في المفضلة')}
+  favSave();sfx('tab');render()}
+function favStar(e){
+  if(FAV_SECTIONS.indexOf(e.section)<0)return '';
+  const i=entries.indexOf(e),on=favHas(e);
+  return `<button class="favb${on?' on':''}" data-fav="${i}" aria-pressed="${on?'true':'false'}" aria-label="${on?'شيل من المفضلة':'ضيف للمفضلة'}">${favSvg(on)}</button>`}
+function favBtn(n){
+  return `<button class="ib favh" id="favb" aria-label="المفضلة">${favSvg(n>0)}${n?`<i>${n}</i>`:''}</button>`}
+
 // ====== المواعيد: «فاتح دلوقتي» من عمود hours في الشيت ======
 // 12م = 12 بالليل (آخر اليوم)، 12ص = 12 بالليل (أول اليوم)، وأي محل يقفل بعد نص الليل مواعيده بتلف لليوم اللي بعده.
 const OH_DAY={'السبت':6,'الاحد':0,'الاثنين':1,'الاتنين':1,'الثلاثاء':2,'التلاتاء':2,'التلات':2,'الثلاث':2,'الاربعاء':3,'الاربع':3,'الخميس':4,'الجمعه':5};
@@ -381,7 +404,7 @@ setInterval(()=>{if(!document.hidden)try{ohRefreshAll()}catch(e){}},60000);
 
 // ====== العرض ======
 function card(e){const i=entries.indexOf(e);const S=SECTIONS[e.section];
-  return `<div class="card" data-d="${i}"><div class="ci">${S.icon}</div><div class="tx"><div class="th"><b>${esc(e.title)}</b>${ohChip(e,i)}</div><small>${esc(e.section==='trades'?([e.description,e.location].filter(Boolean).join(' • ')||S.label):(e.section==='contacts'?(e.description||''):e.section==='shops'?([e.category,e.location].filter(Boolean).join(' • ')||S.label):e.section==='services'?([e.category,e.route||e.location].filter(Boolean).join(' • ')||S.label):(e.route||e.location||S.label)))}</small></div><div class="ch">‹</div></div>`}
+  return `<div class="card" data-d="${i}"><div class="ci">${S.icon}</div><div class="tx"><div class="th"><b>${esc(e.title)}</b>${ohChip(e,i)}${favStar(e)}</div><small>${esc(e.section==='trades'?([e.description,e.location].filter(Boolean).join(' • ')||S.label):(e.section==='contacts'?(e.description||''):e.section==='shops'?([e.category,e.location].filter(Boolean).join(' • ')||S.label):e.section==='services'?([e.category,e.route||e.location].filter(Boolean).join(' • ')||S.label):(e.route||e.location||S.label)))}</small></div><div class="ch">‹</div></div>`}
 // رقم مصري للعرض زي ما بنقوله: 201100350046 -> 01100350046، والأرضي والخدمات زي ما هي
 function fmtPhone(p){
   const raw=String(p==null?'':p).trim();if(!raw)return raw;
@@ -631,7 +654,16 @@ function deepLinkMissing(){
   render();toast('الخبر أو العرض ده مش متاح دلوقتي');return true}
 function shareText(k,x){const body=String(x.body||'').trim();return (k==='news'?'📰 ':'🏷️ ')+x.title+(body?'\n'+(body.length>240?body.slice(0,240).trim()+'...':body):'')+(x.phone?'\n📞 '+fmtPhone(x.phone):'')+'\n\n'+CITY}
 async function shareItem(k,x){const url=itemUrl(k,x),txt=shareText(k,x);if(navigator.share){try{await navigator.share({title:x.title,text:txt,url})}catch(_){}}else{try{await navigator.clipboard.writeText(txt+'\n'+url);toast('اتنسخ الخبر مع اللينك')}catch(_){toast(url)}}}
+function renderFav(){
+  const list=entries.filter(favHas);
+  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>المفضلة</h1>${themeBtn()}<button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
+  if(st.loading)h+='<div class="bar"></div>';
+  if(!list.length)h+='<p class="empty">لسه مفيش حاجة في المفضلة.<br>دوس النجمة جنب أي محل أو صاحب مهنة أو سواق توك توك، وهيتحفظ هنا على الموبايل.</p>';
+  else{h+=`<p class="favnote">${list.length} في المفضلة. النجمة بتشيل الحاجة من هنا.</p>`+list.map(card).join('')}
+  h+='</main>'+nav();
+  $.innerHTML=h;bind();startCoverFlip();stopGallery();tick()}
 function render(){
+  if(st.fav)return renderFav();
   if(st.prayers)return renderPrayers();
   if(st.nd)return renderNewsDetail();
   if(st.hub)return renderHub();
@@ -641,7 +673,8 @@ function render(){
   const results=entries.filter(e=>(!sec||e.section===sec)&&(!st.query||matches(e,st.query))&&!(sec==='shops'&&st.shopTab==='pharm'&&!isPh(e))&&!((sec==='shops'||sec==='trades'||sec==='services')&&st.shopTab.startsWith('c:')&&norm(e.category||'')!==st.shopTab.slice(2)));
   const shopCats=[];if(sec==='shops'||sec==='trades'||sec==='services'){const m={};entries.filter(e=>e.section===sec&&(sec!=='shops'||!isPh(e))&&norm(e.category||'')).forEach(e=>{const k=norm(e.category);(m[k]=m[k]||{k,label:String(e.category).trim(),n:0}).n++});Object.values(m).filter(x=>x.n>=2).forEach(x=>shopCats.push(x));if(st.shopTab.startsWith('c:')&&!shopCats.some(x=>'c:'+x.k===st.shopTab))st.shopTab='all'}
   const routes=entries.filter(e=>e.section==='rides');
-  let h=`<header>${sec?'<button class="ib" id="back" aria-label="رجوع">→</button>':''}<h1>${sec?SECTIONS[sec].label:esc(CITY)}</h1>${sec?'':'<img class="logo" src="assets/logo.jpg" alt="شعار القرية">'}${themeBtn()}<button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
+  const favN=entries.filter(favHas).length;
+  let h=`<header>${sec?'<button class="ib" id="back" aria-label="رجوع">→</button>':''}<h1>${sec?SECTIONS[sec].label:esc(CITY)}</h1>${sec?'':'<img class="logo" src="assets/logo.jpg" alt="شعار القرية">'}${favBtn(favN)}${themeBtn()}<button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
   if(st.loading)h+='<div class="bar"></div>';
   if(home)h+=`<div class="cover"><img src="assets/banner.jpg" alt="صورة ميت عفيف"></div><div class="banner"><div class="t"><small>دليلك في مكان واحد</small><b>قريتنا أقرب إليك</b><p>دوّر على محل، اعرف خط مواصلات، أو وصل لرقم خدمة في قريتنا.</p></div><div class="ic"><img src="assets/logo-card.jpg" alt="شعار القرية"></div></div>`;
     if(home&&!isStandalone()){h+=`<button class="install" id="ins">⬇️ تحميل التطبيق</button>`;if(st.installHelp)h+=`<div class="inshelp">${/iphone|ipad|ipod/i.test(navigator.userAgent)?'افتح الموقع في سفاري، دوس زر المشاركة (مربع عليه سهم لأعلى)، وبعدين اختار «إضافة إلى الشاشة الرئيسية».':'من قائمة كروم (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». وبعدها هتلاقي التطبيق على موبايلك زي أي تطبيق.'}</div>`}
@@ -677,6 +710,8 @@ function bind(){
   $.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>go(b.dataset.s));
   $.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>go(b.dataset.n||null));
   $.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>openDetail(+b.dataset.d));
+  $.querySelectorAll('[data-fav]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();favToggle(+b.dataset.fav)});
+  const fb=document.getElementById('favb');if(fb)fb.onclick=()=>{sfx('open');st.fav=true;st.detail=null;history.pushState({s:st.section,d:null,f:1},'');render();window.scrollTo(0,0)};
   const bk=document.getElementById('back');if(bk)bk.onclick=()=>history.back();
   const rf=document.getElementById('rf');if(rf)rf.onclick=reload;
   wireTheme();wireSnd();
