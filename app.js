@@ -72,7 +72,7 @@ function youthBlock(){return `<div class="aboutv youth"><h2>رابطة شباب 
 function renderPrayers(){
   const t=prayerTimes(new Date());
   let hijri='';try{hijri=new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date())}catch(e){}
-  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>مواقيت الصلاة</h1>${themeBtn()}</header><main>`;
+  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>مواقيت الصلاة</h1></header><main>`;
   h+=`<div class="prhead"><div class="hj">🌙 ${hijri}</div><div class="loc">📍 ميت عفيف - مركز الباجور، المنوفية</div></div>`;
   h+='<div class="prcard">'+PRAYER_ROWS.map(p=>`<div class="prw" data-k="${p.k}"><span>${p.label}</span><b>${fmtT(t[p.k])}</b></div>`).join('')+'</div>';
   h+='<div class="prcd" id="pr-cd"></div>';
@@ -625,7 +625,7 @@ function wireTheme(){const b=document.getElementById('thm');if(!b)return;
     render()}}
 function renderHub(){
   const k=st.hub,all=hub[k]||[],list=all.filter(x=>!x.past);
-  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>أخبار وعروض</h1>${themeBtn()}<button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
+  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>أخبار وعروض</h1><button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
   if(st.loading)h+='<div class="bar"></div>';
   h+=`<div class="seg" role="tablist"><button role="tab" aria-selected="${k==='news'}" class="${k==='news'?'on':''}" data-h="news">📰 أخبار القرية</button><button role="tab" aria-selected="${k==='offers'}" class="${k==='offers'?'on':''}" data-h="offers">🏷️ عروض القرية</button></div>`;
   if(st.dlmiss)h+='<p class="empty dlmiss">الخبر أو العرض ده مش متاح دلوقتي — يمكن اتشال أو اتغير عنوانه.</p>';
@@ -639,7 +639,7 @@ function renderHub(){
 function renderNewsDetail(){
   const {k,i}=st.nd,x=(hub[k]||[])[i];
   if(!x){st.nd=null;return render()}
-  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${k==='news'?'خبر من القرية':'عرض من القرية'}</h1>${themeBtn()}</header><main>`;
+  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${k==='news'?'خبر من القرية':'عرض من القرية'}</h1></header><main>`;
   h+=`<article class="nw full ${k}"><span class="nt">${k==='news'?'📰 خبر':'🏷️ عرض'}</span><h3>${esc(x.title)}</h3>${(x.ts!=null||x.date)?`<small class="nwd">${esc(fmtHubDate(x))}</small>`:''}${x.image?`<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">`:''}${x.body?`<p>${esc(x.body)}</p>`:''}${x.phone?`<a class="btn f" href="${esc(telHref(x.phone))}">📞 ${esc(fmtPhone(x.phone))}</a>`:''}<button class="btn o" id="shn">📤 مشاركة</button></article>`;
   h+='</main>'+nav();$.innerHTML=h;bind();
   const shn=document.getElementById('shn');if(shn)shn.onclick=()=>shareItem(k,x)}
@@ -669,7 +669,7 @@ function shareText(k,x){const body=String(x.body||'').trim();return (k==='news'?
 async function shareItem(k,x){const url=itemUrl(k,x),txt=shareText(k,x);if(navigator.share){try{await navigator.share({title:x.title,text:txt,url})}catch(_){}}else{try{await navigator.clipboard.writeText(txt+'\n'+url);toast('اتنسخ الخبر مع اللينك')}catch(_){toast(url)}}}
 function renderFav(){
   const list=entries.filter(favHas);
-  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>المفضلة</h1>${themeBtn()}<button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
+  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>المفضلة</h1><button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
   if(st.loading)h+='<div class="bar"></div>';
   if(!list.length)h+='<p class="empty">لسه مفيش حاجة في المفضلة.<br>دوس النجمة جنب أي محل أو صاحب مهنة أو سواق توك توك، وهيتحفظ هنا على الموبايل.</p>';
   else{h+=`<p class="favnote">${list.length} في المفضلة. النجمة بتشيل الحاجة من هنا.</p>`+list.map(card).join('')}
@@ -687,7 +687,7 @@ function render(){
   const shopCats=[];if(sec==='shops'||sec==='trades'||sec==='services'){const m={};entries.filter(e=>e.section===sec&&(sec!=='shops'||!isPh(e))&&catNorm(e.category||'')).forEach(e=>{const k=catNorm(e.category);(m[k]=m[k]||{k,label:String(e.category).trim(),n:0}).n++});Object.values(m).filter(x=>x.n>=2).forEach(x=>shopCats.push(x));if(st.shopTab.startsWith('c:')&&!shopCats.some(x=>'c:'+x.k===st.shopTab))st.shopTab='all'}
   const routes=entries.filter(e=>e.section==='rides');
   const favN=entries.filter(favHas).length;
-  let h=`<header>${sec?'<button class="ib" id="back" aria-label="رجوع">→</button>':''}<h1>${sec?SECTIONS[sec].label:esc(CITY)}</h1>${sec?'':'<img class="logo" src="assets/logo.jpg" alt="شعار القرية">'}${favBtn(favN)}${themeBtn()}<button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
+  let h=`<header>${sec?'<button class="ib" id="back" aria-label="رجوع">→</button>':''}<h1>${sec?SECTIONS[sec].label:esc(CITY)}</h1>${sec?'':'<img class="logo" src="assets/logo.jpg" alt="شعار القرية">'}<button class="ib" id="rf" ${st.loading?'disabled':''} aria-label="تحديث البيانات">⟳</button></header><main>`;
   if(st.loading)h+='<div class="bar"></div>';
   if(home)h+=`<div class="cover"><img src="assets/banner.jpg" alt="صورة ميت عفيف"></div><div class="banner"><div class="t"><small>دليلك في مكان واحد</small><b>قريتنا أقرب إليك</b><p>دوّر على محل، اعرف خط مواصلات، أو وصل لرقم خدمة في قريتنا.</p></div><div class="ic"><img src="assets/logo-card.jpg" alt="شعار القرية"></div></div>`;
     if(home&&!isStandalone()){h+=`<button class="install" id="ins">⬇️ تحميل التطبيق</button>`;if(st.installHelp)h+=`<div class="inshelp">${/iphone|ipad|ipod/i.test(navigator.userAgent)?'افتح الموقع في سفاري، دوس زر المشاركة (مربع عليه سهم لأعلى)، وبعدين اختار «إضافة إلى الشاشة الرئيسية».':'من قائمة كروم (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». وبعدها هتلاقي التطبيق على موبايلك زي أي تطبيق.'}</div>`}
@@ -737,19 +737,25 @@ function dockNavH(){const n=document.querySelector('nav');return n&&n.offsetHeig
 function miniRadio(){
   const onRadioPage=st.detail!=null&&entries[st.detail]&&entries[st.detail].stream;
   const showRadio=!!RADIO_ON&&!onRadioPage;
-  const showFav=!st.fav;
   let el=document.getElementById('dock');
   document.documentElement.style.setProperty('--navh',dockNavH()+'px');
-  if(!showRadio&&!showFav){if(el)el.remove();document.documentElement.style.setProperty('--dock','0px');return}
   if(!el){el=document.createElement('div');el.id='dock';el.className='dock';el.innerHTML='<div class="in"></div>';document.body.appendChild(el)}
   const box=el.querySelector('.in');
   const favN=entries.filter(favHas).length;
-  let h='';
-  if(showFav)h+='<button class="fbar" id="dfav" aria-label="المفضلة"><span class="fi">'+favSvg(favN>0)+'</span><span class="ft">المفضلة</span>'+(favN?'<i class="fn">'+favN+'</i>':'')+'<span class="fc">‹</span></button>';
-  if(showRadio)h+='<div class="mini" id="mini" role="button" tabindex="0" aria-label="إذاعة القرآن الكريم — شغالة"><span class="mi">📻</span><span class="mt"><b>إذاعة القرآن الكريم</b><small>شغالة دلوقتي</small></span><button class="mb" id="mstop" aria-label="وقف البث">⏹</button></div>';
+  const p=themePref(),tic=p==='dark'?'\u263e':p==='light'?'\u2600':'\u25d0';
+  const tnm=p==='dark'?'غامق':p==='light'?'فاتح':'تلقائي زي الموبايل';
+  let h='<button class="dbtn dth" id="dth" aria-label="المظهر: '+tnm+'" title="المظهر: '+tnm+'">'+tic+'</button>';
+  h+='<button class="dbtn dfav'+(st.fav?' on':'')+'" id="dfav" aria-label="المفضلة" aria-current="'+(st.fav?'page':'false')+'"><span class="fi">'+favSvg(favN?1:0)+'</span><span class="ft">المفضلة</span>'+(favN?'<i class="fn">'+favN+'</i>':'')+'</button>';
+  if(showRadio)h+='<div class="mini" id="mini" role="button" tabindex="0" aria-label="إذاعة القرآن الكريم — شغالة"><span class="mi">📻</span><span class="mt"><b>إذاعة القرآن الكريم</b></span><button class="mb" id="mstop" aria-label="وقف البث">⏹</button></div>';
   box.innerHTML=h;
+  box.classList.toggle('solo',!showRadio);
+  const th=box.querySelector('#dth');
+  if(th)th.onclick=()=>{const cur=themePref();const next=cur==='auto'?'light':cur==='light'?'dark':'auto';
+    window.__setTheme(next);
+    toast(next==='auto'?'المظهر: تلقائي زي الموبايل':next==='light'?'المظهر: فاتح':'المظهر: غامق');
+    render()};
   const fb=box.querySelector('#dfav');
-  if(fb)fb.onclick=()=>{sfx('open');st.fav=true;st.detail=null;st.prayers=false;st.nd=null;st.hub=null;history.pushState({s:st.section,d:null,f:1},'');render();window.scrollTo(0,0)};
+  if(fb)fb.onclick=()=>{if(st.fav){window.scrollTo(0,0);return}sfx('open');st.fav=true;st.detail=null;st.prayers=false;st.nd=null;st.hub=null;history.pushState({s:st.section,d:null,f:1},'');render();window.scrollTo(0,0)};
   const mb=box.querySelector('#mini');
   if(mb)mb.onclick=()=>{const i=entries.findIndex(e=>e&&e.stream);if(i<0)return;st.prayers=false;st.fav=false;st.nd=null;st.hub=null;openDetail(i)};
   const sb=box.querySelector('#mstop');
@@ -873,7 +879,7 @@ async function setMapBtn(e,fb){
 function renderDetail(e){
   const S=e.icon?Object.assign({},SECTIONS[e.section],{icon:e.icon}):SECTIONS[e.section];
   let wa=e.whatsapp?e.whatsapp.replace(/[^\d]/g,''):'';if(/^0?1[0125]\d{8}$/.test(wa))wa='20'+wa.replace(/^0/,'');
-  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${esc(e.sectionLabel||S.label)}</h1>${themeBtn()}</header><main>`;
+  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${esc(e.sectionLabel||S.label)}</h1></header><main>`;
   const urls=String(e.image||'').split(/[\n|,]+/).map(x=>fixPhoto(x)).filter(Boolean);
   const isPlace=e.section==='places';
   const full=String(e.description||'').trim();
