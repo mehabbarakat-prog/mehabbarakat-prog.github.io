@@ -163,12 +163,11 @@ function entriesFromCsv(csv,def){
     if(!route&&(from||to))route=(from&&to)?('من '+from+' إلى '+to):(from||to);
     let description=cell(r,'description')||cell(r,'tag')||'';
     const hours=cell(r,'hours');
-    if(hours)description=description?(description+' • '+hours):('المواعيد: '+hours);
     if(tf||tt){const times=(tf&&tt)?('من '+tf+' إلى '+tt):(tf||tt);description=description?(description+' • المواعيد: '+times):('المواعيد: '+times)}
     const featured=String(cell(r,'featured')||'').toLowerCase()==='yes';
     const orderRaw=parseFloat(cell(r,'order'));
     const driver=cell(r,'driver');
-    out.push({section,title,description,category:cell(r,'tag'),location:cell(r,'location'),route,driver:driver===title?undefined:driver,fare:cell(r,'fare'),phone:cell(r,'phone'),phone2:cell(r,'phone2'),whatsapp:cell(r,'whatsapp'),image:cell(r,'image'),mapUrl:cell(r,'mapurl')||((/^-?\d+(\.\d+)?$/.test(cell(r,'lat')||'')&&/^-?\d+(\.\d+)?$/.test(cell(r,'lng')||''))?'https://www.google.com/maps?q='+cell(r,'lat')+','+cell(r,'lng'):undefined),about:cell(r,'about'),_f:featured,_o:isNaN(orderRaw)?null:orderRaw,_i:idx});
+    out.push({section,title,description,category:cell(r,'tag'),location:cell(r,'location'),hours,route,driver:driver===title?undefined:driver,fare:cell(r,'fare'),phone:cell(r,'phone'),phone2:cell(r,'phone2'),whatsapp:cell(r,'whatsapp'),image:cell(r,'image'),mapUrl:cell(r,'mapurl')||((/^-?\d+(\.\d+)?$/.test(cell(r,'lat')||'')&&/^-?\d+(\.\d+)?$/.test(cell(r,'lng')||''))?'https://www.google.com/maps?q='+cell(r,'lat')+','+cell(r,'lng'):undefined),about:cell(r,'about'),_f:featured,_o:isNaN(orderRaw)?null:orderRaw,_i:idx});
   });
   out.sort((a,b)=>{
     if(a._f!==b._f)return a._f?-1:1;
@@ -229,7 +228,7 @@ async function loadFromSheet(onPart){
   }
   return loaded}
 function matches(e,text){
-  const f=[e.title,e.description,e.location,e.route,e.driver,e.fare,e.phone,e.whatsapp,...(e.drivers||[]).map(d=>(d.name||'')+' '+(d.phone||'')),SECTIONS[e.section].label].filter(Boolean).join(' ');
+  const f=[e.title,e.description,e.location,e.hours,e.route,e.driver,e.fare,e.phone,e.whatsapp,...(e.drivers||[]).map(d=>(d.name||'')+' '+(d.phone||'')),SECTIONS[e.section].label].filter(Boolean).join(' ');
   const hay=norm(f);return norm(text).split(/\s+/).every(w=>hay.includes(w))}
 // ====== الحالة ======
 let entries=BUNDLED;
@@ -279,9 +278,110 @@ let deferredPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;render()});
 window.addEventListener('appinstalled',()=>{deferredPrompt=null;render()});
 function isStandalone(){return(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+// ====== المواعيد: «فاتح دلوقتي» من عمود hours في الشيت ======
+// 12م = 12 بالليل (آخر اليوم)، 12ص = 12 بالليل (أول اليوم)، وأي محل يقفل بعد نص الليل مواعيده بتلف لليوم اللي بعده.
+const OH_DAY={'السبت':6,'الاحد':0,'الاثنين':1,'الاتنين':1,'الثلاثاء':2,'التلاتاء':2,'التلات':2,'الثلاث':2,'الاربعاء':3,'الاربع':3,'الخميس':4,'الجمعه':5};
+const OH_CLOSED=/(مقفول|مغلق|اجازه|عطله|راحه|closed)/;
+const OH_ALWAYS=/(24\s*ساع|علي مدار اليوم|طول اليوم|مفتوح دايما|دايما مفتوح|24\s*\/\s*7)/;
+const OH_TIME=/(\d{1,2})(?::(\d{1,2}))?\s*(صباحا|صباح|الصبح|صبح|am|مساء|مسا|بالليل|الليل|ظهرا|الضهر|pm|ص|م|ض)?(?![ا-ي])/g;
+const OH_JOIN=/^\s*(?:-|~|الي|ال|ل|حتي|to|till|&)\s*$/;
+function ohMin(h,m,mark,is24){
+  h=+h;m=m?+m:0;
+  if(m>59||h>24)return null;
+  if(!mark&&is24)return h*60+m;
+  if(mark){
+    if(/^(ظهرا|الضهر|ض)$/.test(mark))return h>12?null:(h===12?12:h+12)*60+m;
+    if(/^(م|مساء|مسا|بالليل|الليل|pm)$/.test(mark))return h>12?null:(h===12?24:h+12)*60+m;
+    return h>12?null:(h===12?0:h)*60+m; // ص
+  }
+  if(h>=13)return h*60+m;  // ساعة 24
+  return null;              // رقم من 1 لـ 12 من غير ص/م: مش بنخمّن
+}
+function ohParse(raw){
+  const s=norm(raw).replace(/[\u060c،]/g,',').replace(/[–—−]/g,'-').replace(/\s+/g,' ').trim();
+  if(!s)return null;
+  if(OH_ALWAYS.test(s))return{always:true,offDays:[]};
+  const parts=s.split(/[,;\/]|\s+و\s+/).map(x=>x.trim()).filter(Boolean);
+  const ranges=[],offDays=[];let ok=false;
+  for(const p of parts){
+    const day=Object.keys(OH_DAY).find(d=>new RegExp('(^|\\s)'+d+'($|\\s)').test(p));
+    const closed=OH_CLOSED.test(p);
+    const toks=[...p.matchAll(OH_TIME)];
+    if(day&&closed&&!toks.length){offDays.push(OH_DAY[day]);ok=true;continue}
+    if(closed&&!toks.length){if(parts.length===1)return{closedAlways:true,offDays:[]};ok=true;continue}
+    let found=0;
+    const is24=toks.some(t=>!t[3]&&+t[1]>12); // رقم أكبر من 12 من غير ص/م: الجزء كله بنظام 24 ساعة
+    for(let i=0;i<toks.length-1;i++){
+      const a=toks[i],b=toks[i+1];
+      if(!OH_JOIN.test(p.slice(a.index+a[0].length,b.index)))continue;
+      const s1=ohMin(a[1],a[2],a[3],is24),e1=ohMin(b[1],b[2],b[3],is24);
+      if(s1==null||e1==null)return null;
+      ranges.push([s1,e1<=s1?e1+1440:e1]);found++;i++;
+    }
+    if(!found)return null; // جزء مش مفهوم: منعرضش شيب ولا نخمّن
+    ok=true;
+  }
+  if(!ok||(!ranges.length&&!offDays.length))return null;
+  return{always:false,offDays,ranges};
+}
+// الساعة في القاهرة مرة واحدة كل ربع دقيقة بدل ما تتحسب لكل محل في كل رسم
+let OH_FMT=null;
+try{OH_FMT=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false,weekday:'short'})}catch(e){}
+let _ohB=null,_ohV=null;
+function ohNow(){
+  const t=Date.now(),b=Math.floor(t/15000);
+  if(_ohV&&_ohB===b)return _ohV;
+  try{
+    const f=OH_FMT.formatToParts(new Date(t));
+    const g=k=>(f.find(x=>x.type===k)||{}).value;
+    let h=+g('hour');if(h===24)h=0;
+    const day={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[g('weekday')];
+    _ohV={min:h*60+(+g('minute')||0),day:day==null?new Date(t).getDay():day};_ohB=b;return _ohV;
+  }catch(e){const d=new Date(t);_ohV={min:d.getHours()*60+d.getMinutes(),day:d.getDay()};_ohB=b;return _ohV}
+}
+function arTime(min){
+  min=((min%1440)+1440)%1440;
+  const h=Math.floor(min/60),m=min%60,h12=h%12||12;
+  const part=(h<5)?'بالليل':(h<12)?'الصبح':(h<15)?'الضهر':(h<18)?'العصر':(h<20)?'المغرب':'بالليل';
+  return h12+(m?':'+String(m).padStart(2,'0'):'')+' '+part;
+}
+function ohState(e){
+  const sp=ohParse(e&&e.hours);if(!sp)return null;
+  const now=ohNow();
+  if(sp.always)return{open:true,note:'24 ساعه'};
+  if(sp.closedAlways)return{open:false,note:''};
+  if(sp.offDays.indexOf(now.day)>=0)return{open:false,note:'إجازة النهاردة'};
+  const cur=now.min,curT=cur+1440;
+  for(const r of sp.ranges){if((cur>=r[0]&&cur<r[1])||(curT>=r[0]&&curT<r[1]))return{open:true,note:'لحد '+arTime(r[1])}}
+  if(!sp.ranges.length)return null; // عارفين إنه مقفول النهاردة بس مش عارفين يفتح إمتى
+  let best=null;
+  for(const r of sp.ranges){const d=((r[0]-cur)%1440+1440)%1440;if(!best||d<best.d)best={d,s:r[0]}}
+  return{open:false,note:best?('يفتح '+arTime(best.s)):''};
+}
+function ohText(s){return s.open?('فاتح دلوقتي'+(s.note?' · '+s.note:'')):('مقفول دلوقتي'+(s.note?' · '+s.note:''))}
+function ohChip(e,i){
+  const s=ohState(e);if(!s)return '';
+  return `<span class="ohc ${s.open?'on':'off'}" data-oh="${i}" data-ohk="c">${s.open?'فاتح':'مقفول'}</span>`;
+}
+function ohPill(e,i){
+  const s=ohState(e);if(!s)return '';
+  return `<div class="ohp ${s.open?'on':'off'}" data-oh="${i}" data-ohk="p"><i></i><span>${esc(ohText(s))}</span></div>`;
+}
+// الشيب والحالة بيتحدّثوا لوحدهم كل دقيقة من غير ما الصفحة تترسم تاني
+function ohRefreshAll(){
+  $.querySelectorAll('[data-oh]').forEach(el=>{
+    const e=entries[+el.dataset.oh];if(!e)return;
+    const s=ohState(e),k=el.dataset.ohk||'c';
+    if(!s){el.remove();return}
+    el.className=(k==='c'?'ohc':'ohp')+' '+(s.open?'on':'off');
+    if(k==='c')el.textContent=s.open?'فاتح':'مقفول';
+    else el.innerHTML='<i></i><span>'+esc(ohText(s))+'</span>';
+  })}
+setInterval(()=>{if(!document.hidden)try{ohRefreshAll()}catch(e){}},60000);
+
 // ====== العرض ======
 function card(e){const i=entries.indexOf(e);const S=SECTIONS[e.section];
-  return `<div class="card" data-d="${i}"><div class="ci">${S.icon}</div><div class="tx"><b>${esc(e.title)}</b><small>${esc(e.section==='trades'?([e.description,e.location].filter(Boolean).join(' • ')||S.label):(e.section==='contacts'?(e.description||''):e.section==='shops'?([e.category,e.location].filter(Boolean).join(' • ')||S.label):e.section==='services'?([e.category,e.route||e.location].filter(Boolean).join(' • ')||S.label):(e.route||e.location||S.label)))}</small></div><div class="ch">‹</div></div>`}
+  return `<div class="card" data-d="${i}"><div class="ci">${S.icon}</div><div class="tx"><div class="th"><b>${esc(e.title)}</b>${ohChip(e,i)}</div><small>${esc(e.section==='trades'?([e.description,e.location].filter(Boolean).join(' • ')||S.label):(e.section==='contacts'?(e.description||''):e.section==='shops'?([e.category,e.location].filter(Boolean).join(' • ')||S.label):e.section==='services'?([e.category,e.route||e.location].filter(Boolean).join(' • ')||S.label):(e.route||e.location||S.label)))}</small></div><div class="ch">‹</div></div>`}
 // رقم مصري للعرض زي ما بنقوله: 201100350046 -> 01100350046، والأرضي والخدمات زي ما هي
 function fmtPhone(p){
   const raw=String(p==null?'':p).trim();if(!raw)return raw;
@@ -654,8 +754,10 @@ function renderDetail(e){
     const img=urls[0]||('img/'+e.section+'/'+slug(e.title)+'.jpg');
     h+=`<div class="dhero" style="background:${S.tint}">${one(img)}<div class="ov"></div><div class="ph">${S.icon}</div>${cap}</div>`;
   }
+  h+=ohPill(e,st.detail);
   if(isPlace)h+=`<a class="btn f" id="mapbtn" href="#" target="_blank" rel="noopener" style="display:none">🗺️ افتح على الخريطة</a>`;
   if(isPlace)h+=`<section class="about" id="aboutbox" style="display:none"><h2>عن المكان</h2><p></p></section>`;
+  if(e.hours)h+=infoRow('🕐','المواعيد',e.hours);
   if(e.location)h+=infoRow('📍',e.section==='trades'?'الورشة':'المكان',e.location);
   if(!e.drivers&&e.driver)h+=infoRow('👤','السائق',e.driver);
   if(e.route)h+=infoRow('🛣️','خط السير',e.route);

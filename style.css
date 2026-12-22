@@ -315,3 +315,22 @@ html[data-theme="dark"] .sw.on{background:linear-gradient(135deg,#1B3A66,#122A4C
 html[data-theme="dark"] .addshop{background:#101F35;border-color:#3B5070}
 html[data-theme="dark"] .addshop b{color:#F2F6FB}
 html[data-theme="dark"] .addshop span{color:#AFBDD0}
+
+/* فاتح دلوقتي: شيب صغير في كارت المحل، وسطر واضح في صفحة المحل */
+.card .th{display:flex;align-items:center;gap:8px}
+.card .th b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ohc{flex:none;font-size:10px;font-weight:800;line-height:1.2;padding:3px 8px;border-radius:999px;border:1px solid}
+.ohc.on{color:#14603A;background:#E3F3EA;border-color:#B7DEC6}
+.ohc.off{color:#56616F;background:#ECEEF1;border-color:#D5DAE1}
+.ohp{display:flex;align-items:center;gap:9px;border-radius:14px;padding:11px 14px;margin:0 0 12px;font-size:14px;font-weight:800;border:1px solid}
+.ohp i{width:9px;height:9px;border-radius:50%;flex:none}
+.ohp.on{color:#14603A;background:#E3F3EA;border-color:#B7DEC6}
+.ohp.on i{background:#1E7A46}
+.ohp.off{color:#56616F;background:#ECEEF1;border-color:#D5DAE1}
+.ohp.off i{background:#8A97A6}
+html[data-theme="dark"] .ohc.on{color:#93E7B4;background:#12301F;border-color:#21553A}
+html[data-theme="dark"] .ohc.off{color:#B7C4D4;background:#1A2B44;border-color:#2E425E}
+html[data-theme="dark"] .ohp.on{color:#9BE7BA;background:#12301F;border-color:#245E3F}
+html[data-theme="dark"] .ohp.on i{background:#4CC97F}
+html[data-theme="dark"] .ohp.off{color:#C2CEDD;background:#1A2B44;border-color:#2E425E}
+html[data-theme="dark"] .ohp.off i{background:#8697AE}
