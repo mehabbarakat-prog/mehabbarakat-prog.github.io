@@ -76,12 +76,15 @@ function renderPrayers(){
   h+=`<div class="prhead"><div class="hj">🌙 ${hijri}</div><div class="loc">📍 ميت عفيف - مركز الباجور، المنوفية</div></div>`;
   h+='<div class="prcard">'+PRAYER_ROWS.map(p=>`<div class="prw" data-k="${p.k}"><span>${p.label}</span><b>${fmtT(t[p.k])}</b></div>`).join('')+'</div>';
   h+='<div class="prcd" id="pr-cd"></div>';
+  if(entries.some(e=>e&&e.stream))h+=`<button class="rdcard" id="rdcard"><span class="rci">📻</span><span class="rct"><b>إذاعة القرآن الكريم من القاهرة</b><small>بث مباشر — اسمع من جوه التطبيق</small></span><span class="rcp">▶</span></button>`;
   h+='</main>'+nav();
   $.innerHTML=h;
   document.getElementById('back').onclick=()=>history.back();
   wireTheme();wireSnd();
+  const rc=document.getElementById('rdcard');
+  if(rc)rc.onclick=()=>{const i=entries.findIndex(e=>e&&e.stream);if(i>=0){st.prayers=false;openDetail(i)}};
   $.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>go(b.dataset.n||null));
-  tick()}
+  tick();try{miniRadio()}catch(e){}}
 function tick(){const n=nextPrayer();const cd=cdString(n);
   const e1=document.getElementById('prc-cd');if(e1)e1.textContent=cd;
   const e0=document.getElementById('prc-clk');if(e0)e0.textContent=clockStr();
@@ -91,6 +94,12 @@ function tick(){const n=nextPrayer();const cd=cdString(n);
   document.querySelectorAll('.prw').forEach(r=>r.classList.toggle('on',r.dataset.k===n.k))}
 setInterval(tick,1000);
 
+const RADIO={
+  section:'services',title:'إذاعة القرآن الكريم من القاهرة',
+  description:'بث مباشر للإذاعة من القاهرة',
+  type:'إذاعة',category:'إذاعة',sectionLabel:'الإذاعة',icon:'📻',_f:true,_o:0,
+  stream:'https://service.webvideocore.net/CL1olYogIrDWvwqiIKK7eDj2EPG1TJSZ96I3501GHL8PEQn19iEPIDOufl8yq2RY/a_8zddwpw4qxwk.m3u8',
+  page:'https://misrquran.gov.eg/home'};
 const BUNDLED=[
   {section:'services',title:'الإسعاف',description:'بلاغات الطوارئ الطبية.',phone:'123'},
   {section:'services',title:'شرطة النجدة',description:'بلاغات الطوارئ للشرطة.',phone:'122'},
@@ -244,7 +253,10 @@ async function loadExtras(){if(extras)return;try{const j=await (await fetch('dat
 function withExtras(list){
   const have=new Set(list.filter(e=>e.section==='places').map(e=>slug(e.title)));
   const add=(extras||[]).filter(x=>x&&x.title&&!have.has(slug(x.title))).map(x=>({section:'places',title:x.title,description:x.description||'',mapUrl:x.map||'',about:x.about||'',image:x.image||''}));
-  return add.length?list.concat(add):list}
+  let out=add.length?list.concat(add):list;
+  // الإذاعة سطر جاهز في التطبيق، وبيتشال تلقائي لو اتضاف في الشيت بنفس الاسم
+  if(!out.some(e=>e&&e.stream)&&!out.some(e=>slug(e.title||'')===slug(RADIO.title)))out=[RADIO].concat(out);
+  return out}
 async function reload(){
   st.loading=true;render();
   const extrasP=(async()=>{await loadImages();await loadExtras()})();
@@ -662,7 +674,7 @@ function renderFav(){
   if(!list.length)h+='<p class="empty">لسه مفيش حاجة في المفضلة.<br>دوس النجمة جنب أي محل أو صاحب مهنة أو سواق توك توك، وهيتحفظ هنا على الموبايل.</p>';
   else{h+=`<p class="favnote">${list.length} في المفضلة. النجمة بتشيل الحاجة من هنا.</p>`+list.map(card).join('')}
   h+='</main>'+nav();
-  $.innerHTML=h;bind();startCoverFlip();stopGallery();tick()}
+  $.innerHTML=h;bind();startCoverFlip();stopGallery();tick();try{miniRadio()}catch(e){}}
 function render(){
   if(st.fav)return renderFav();
   if(st.prayers)return renderPrayers();
@@ -671,7 +683,7 @@ function render(){
   if(st.detail!=null&&entries[st.detail]){return renderDetail(entries[st.detail])}
   const sec=st.section,home=!sec&&!st.query;
   const isPh=e=>norm((e.title||'')+' '+(e.description||'')).includes('صيدل');
-  const results=entries.filter(e=>(!sec||e.section===sec)&&(!st.query||matches(e,st.query))&&!(sec==='shops'&&st.shopTab==='pharm'&&!isPh(e))&&!((sec==='shops'||sec==='trades'||sec==='services')&&st.shopTab.startsWith('c:')&&catNorm(e.category||'')!==st.shopTab.slice(2)));
+  const results=entries.filter(e=>(!sec||e.section===sec)&&!e.stream&&(!st.query||matches(e,st.query))&&!(sec==='shops'&&st.shopTab==='pharm'&&!isPh(e))&&!((sec==='shops'||sec==='trades'||sec==='services')&&st.shopTab.startsWith('c:')&&catNorm(e.category||'')!==st.shopTab.slice(2)));
   const shopCats=[];if(sec==='shops'||sec==='trades'||sec==='services'){const m={};entries.filter(e=>e.section===sec&&(sec!=='shops'||!isPh(e))&&catNorm(e.category||'')).forEach(e=>{const k=catNorm(e.category);(m[k]=m[k]||{k,label:String(e.category).trim(),n:0}).n++});Object.values(m).filter(x=>x.n>=2).forEach(x=>shopCats.push(x));if(st.shopTab.startsWith('c:')&&!shopCats.some(x=>'c:'+x.k===st.shopTab))st.shopTab='all'}
   const routes=entries.filter(e=>e.section==='rides');
   const favN=entries.filter(favHas).length;
@@ -708,7 +720,82 @@ function render(){
   bind();startNewsBar();startCoverFlip();
   if(home)startGallery();else stopGallery();
   if(focus){const q=document.getElementById('q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
-  tick()} // عشان الساعة والعدّاد يظهروا فورًا مع أي رسم، من غير ثانية فاضية
+  tick();try{miniRadio()}catch(e){}} // عشان الساعة والعدّاد يظهروا فورًا مع أي رسم، من غير ثانية فاضية
+let RADIO_AUD=null, RADIO_HLS=null, RADIO_LOADING=null, RADIO_ON=false;
+function loadHls(){
+  if(window.Hls)return Promise.resolve(window.Hls);
+  if(RADIO_LOADING)return RADIO_LOADING;
+  RADIO_LOADING=new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    s.src='vendor/hls.light.min.js';
+    s.onload=()=>res(window.Hls||null);
+    s.onerror=()=>rej(new Error('hls'));
+    document.head.appendChild(s)});
+  return RADIO_LOADING}
+// شريط صغير بيبان فوق الشريط السفلي طول ما الإذاعة شغالة، وبيقعد مع التنقل
+function miniRadio(){
+  let el=document.getElementById('mini');
+  const onRadioPage=st.detail!=null&&entries[st.detail]&&entries[st.detail].stream;
+  if(!RADIO_ON||onRadioPage){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='mini';el.className='mini';document.body.appendChild(el)}
+  el.innerHTML='<span class="mi">📻</span><span class="mt"><b>إذاعة القرآن الكريم</b><small>شغالة دلوقتي</small></span><button class="mb" id="mstop" aria-label="وقف البث">⏹</button>';
+  el.onclick=()=>{const i=entries.findIndex(e=>e&&e.stream);if(i<0)return;st.prayers=false;st.fav=false;st.nd=null;st.hub=null;openDetail(i)};
+  const b=el.querySelector('#mstop');
+  b.onclick=ev=>{ev.stopPropagation();stopRadio()};
+  el.classList.add('on')}
+function radioUI(){
+  const b=document.getElementById('rdbtn'),s=document.getElementById('rdst');
+  if(b)b.textContent=RADIO_ON?'⏹ وقف البث':'▶ اسمع البث المباشر';
+  if(s){delete s.dataset.busy;s.textContent=RADIO_ON?'شغال دلوقتي — دوس وقف عشان تقفله':'بث مباشر من القاهرة'}
+  miniRadio()}
+function stopRadio(){
+  if(RADIO_HLS){try{RADIO_HLS.destroy()}catch(e){}RADIO_HLS=null}
+  if(RADIO_AUD){try{RADIO_AUD.pause();RADIO_AUD.removeAttribute('src');RADIO_AUD.load()}catch(e){}RADIO_AUD=null}
+  RADIO_ON=false;
+  if('mediaSession' in navigator){try{navigator.mediaSession.playbackState='paused'}catch(e){}}
+  radioUI()}
+function radioFail(){
+  stopRadio();
+  const s=document.getElementById('rdst'),pg=document.getElementById('rdpage');
+  if(s)s.textContent='مش قادر يشغّل البث دلوقتي — جرّب تاني، أو افتحه من الموقع الرسمي.';
+  if(pg)pg.classList.add('hot')}
+// ميتاداتا البث: اسم الإذاعة وأزرار التشغيل على شاشة القفل وفي الإشعار
+function radioSession(){
+  if(!('mediaSession' in navigator))return;
+  try{
+    navigator.mediaSession.metadata=new MediaMetadata({title:'إذاعة القرآن الكريم من القاهرة',artist:'بث مباشر',album:'دليل قريتنا ميت عفيف'});
+    navigator.mediaSession.playbackState='playing';
+    navigator.mediaSession.setActionHandler('play',()=>{if(RADIO_AUD){RADIO_AUD.play().catch(()=>{});RADIO_ON=true;radioUI()}});
+    navigator.mediaSession.setActionHandler('pause',()=>stopRadio());
+    navigator.mediaSession.setActionHandler('stop',()=>stopRadio());
+  }catch(e){}}
+function wireRadio(e){
+  const b=document.getElementById('rdbtn'),s=document.getElementById('rdst'),pg=document.getElementById('rdpage');
+  if(!b||!e||!e.stream)return;
+  radioUI();
+  b.onclick=async()=>{
+    if(RADIO_ON||RADIO_AUD){stopRadio();return}
+    s.textContent='بيحمّل…';s.dataset.busy='1';b.textContent='⏹ وقف البث';
+    const a=new Audio();RADIO_AUD=a;a.preload='auto';
+    a.addEventListener('playing',()=>{RADIO_ON=true;s.textContent='شغال دلوقتي — دوس وقف عشان تقفله';radioSession();miniRadio()});
+    a.addEventListener('error',()=>{if(RADIO_AUD===a)radioFail()});
+    const Hls=await loadHls().catch(()=>null);
+    if(RADIO_AUD!==a)return;
+    if(Hls&&Hls.isSupported()){
+      try{
+        const h=new Hls({enableWorker:true,lowLatencyMode:false});
+        RADIO_HLS=h;
+        h.on(Hls.Events.ERROR,(_,d)=>{if(d&&d.fatal&&RADIO_AUD===a)radioFail()});
+        h.loadSource(e.stream);h.attachMedia(a);
+      }catch(_){radioFail();return}
+    }else if(a.canPlayType('application/vnd.apple.mpegurl')){
+      a.src=e.stream;
+    }else{radioFail();return}
+    a.play().catch(()=>{
+      if(s)s.textContent='دوس على ▶ تاني عشان يبدأ الصوت.';
+      if(b)b.textContent='▶ اسمع البث المباشر'});
+  };
+}
 function bind(){
   $.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{sfx('tab');st.shopTab=b.dataset.sh;render()});
   const onc=$.querySelector('.seg.chips .on');if(onc)onc.scrollIntoView({block:'nearest',inline:'center'});
@@ -772,9 +859,9 @@ async function setMapBtn(e,fb){
   const a=document.getElementById('aboutbox');
   if(a&&ab){a.querySelector('p').textContent=ab;a.style.display=''}}
 function renderDetail(e){
-  const S=SECTIONS[e.section];
+  const S=e.icon?Object.assign({},SECTIONS[e.section],{icon:e.icon}):SECTIONS[e.section];
   let wa=e.whatsapp?e.whatsapp.replace(/[^\d]/g,''):'';if(/^0?1[0125]\d{8}$/.test(wa))wa='20'+wa.replace(/^0/,'');
-  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${S.label}</h1>${themeBtn()}</header><main>`;
+  let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${esc(e.sectionLabel||S.label)}</h1>${themeBtn()}</header><main>`;
   const urls=String(e.image||'').split(/[\n|,]+/).map(x=>fixPhoto(x)).filter(Boolean);
   const isPlace=e.section==='places';
   const full=String(e.description||'').trim();
@@ -795,6 +882,7 @@ function renderDetail(e){
     h+=`<div class="dhero" style="background:${S.tint}">${one(img)}<div class="ov"></div><div class="ph">${S.icon}</div>${cap}</div>`;
   }
   h+=ohPill(e,st.detail);
+  if(e.stream)h+=`<div class="radio" id="rdbox"><button class="btn f" id="rdbtn">▶ اسمع البث المباشر</button><div class="rdst" id="rdst">بث مباشر من القاهرة</div>${e.page?`<a class="btn o" id="rdpage" href="${esc(e.page)}" target="_blank" rel="noopener">فتح في الموقع الرسمي</a>`:''}</div>`;
   if(isPlace)h+=`<a class="btn f" id="mapbtn" href="#" target="_blank" rel="noopener" style="display:none">🗺️ افتح على الخريطة</a>`;
   if(isPlace)h+=`<section class="about" id="aboutbox" style="display:none"><h2>عن المكان</h2><p></p></section>`;
   if(e.hours)h+=infoRow('🕐','المواعيد',e.hours);
@@ -803,12 +891,12 @@ function renderDetail(e){
   if(e.route)h+=infoRow('🛣️','خط السير',e.route);
   if(e.fare)h+=infoRow('💰','الأجرة',e.fare);
   if(e.drivers){h+=`<h2 class="drh">السواقين</h2>`;e.drivers.forEach(d=>{h+=`<div class="drv"><div class="dn">👤 ${esc(d.name||'سواق')}</div>${[d.phone,d.phone2].filter(Boolean).map((p,k)=>`<a class="btn ${k?'o':'f'}" href="${esc(telHref(p))}" style="margin-bottom:8px">📞 اتصل&nbsp;<span dir=ltr>${esc(fmtPhone(p))}</span></a>`).join('')||`<div class="ph">رقمه هيتضاف بعد التحقق</div>`}</div>`})}
-  if(!e.drivers&&(e.section!=='places'||e.phone))h+=infoRow('📞','رقم التواصل',fmtPhone(e.phone)||'هيتضاف بعد التحقق',!!e.phone);
+  if(!e.drivers&&!e.stream&&(e.section!=='places'||e.phone))h+=infoRow('📞','رقم التواصل',fmtPhone(e.phone)||'هيتضاف بعد التحقق',!!e.phone);
   if(!e.drivers&&e.phone)h+=`<a class="btn f" href="${esc(telHref(e.phone))}">📞 اتصل الآن</a><button class="btn o" id="cp">⧉ نسخ الرقم</button>`;
   if(wa)h+=`<a class="btn o" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 تواصل عبر واتساب</a>`;
   h+='</main>';$.innerHTML=h;startCoverFlip();
   document.getElementById('back').onclick=()=>history.back();
-  wireTheme();wireSnd();
+  wireTheme();wireSnd();wireRadio(e);
   if(isPlace)setMapBtn(e,isLong?full:'');
   if(isPlace){const dh=document.getElementById('dh');if(dh){if(urls.length>1)bindAlbum(dh);else if(!urls.length)probePlace(dh,e)}}
   const cp=document.getElementById('cp');

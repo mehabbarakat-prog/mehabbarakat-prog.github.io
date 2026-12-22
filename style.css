@@ -353,3 +353,57 @@ html[data-theme="dark"] .favnote{color:#93A3B8}
   html:not([data-theme="light"]) .favb.on{color:#F0C05A}
   html:not([data-theme="light"]) .favnote{color:#93A3B8}
 }
+html[data-theme="dark"] .favnote{color:#93A3B8}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) .favb,html:not([data-theme="light"]) .favh svg{color:#5D708A}
+  html:not([data-theme="light"]) .favb.on{color:#F0C05A}
+  html:not([data-theme="light"]) .favnote{color:#93A3B8}
+}
+
+/* الإذاعة: مشغّل بسيط في صفحة الخدمة */
+.radio{margin:14px 0 0;padding:14px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.radio .btn{width:100%}
+.rdst{margin:10px 2px;font-size:12px;color:#71808F;text-align:center;line-height:1.6}
+.radio .btn.o.hot{border-color:#C9922B;color:#8A5A12;background:#FDF3DE;font-weight:800}
+html[data-theme="dark"] .radio{background:#132238;border-color:#24374F}
+html[data-theme="dark"] .rdst{color:#93A3B8}
+html[data-theme="dark"] .radio .btn.o.hot{border-color:#7A5A1E;color:#F0C05A;background:#2A2413}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) .radio{background:#132238;border-color:#24374F}
+  html:not([data-theme="light"]) .rdst{color:#93A3B8}
+  html:not([data-theme="light"]) .radio .btn.o.hot{border-color:#7A5A1E;color:#F0C05A;background:#2A2413}
+}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) .radio{background:#132238;border-color:#24374F}
+  html:not([data-theme="light"]) .rdst{color:#93A3B8}
+  html:not([data-theme="light"]) .radio .btn.o.hot{border-color:#7A5A1E;color:#F0C05A;background:#2A2413}
+}
+
+/* كارت الإذاعة في آخر صفحة المواقيت */
+.rdcard{display:flex;align-items:center;gap:12px;width:100%;margin:18px 0 4px;padding:12px;border:1px solid var(--line);border-radius:16px;background:#fff;cursor:pointer;text-align:start;box-shadow:0 1px 4px rgba(14,31,61,.04)}
+.rdcard .rci{width:42px;height:42px;border-radius:13px;background:#F3EEE0;display:flex;align-items:center;justify-content:center;font-size:21px;flex:none}
+.rdcard .rct{flex:1;min-width:0}
+.rdcard .rct b{display:block;color:var(--navy);font-size:14px;font-weight:800}
+.rdcard .rct small{display:block;color:#71808F;font-size:11px;margin-top:4px}
+.rdcard .rcp{flex:none;width:38px;height:38px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+html[data-theme="dark"] .rdcard{background:#132238;border-color:#24374F}
+html[data-theme="dark"] .rdcard .rct b{color:#EAF1F8}
+html[data-theme="dark"] .rdcard .rct small{color:#93A3B8}
+html[data-theme="dark"] .rdcard .rci{background:#1B2C44}
+html[data-theme="dark"] .rdcard .rcp{background:#2C4B72}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme="light"]) .rdcard{background:#132238;border-color:#24374F}
+  html:not([data-theme="light"]) .rdcard .rct b{color:#EAF1F8}
+  html:not([data-theme="light"]) .rdcard .rct small{color:#93A3B8}
+  html:not([data-theme="light"]) .rdcard .rci{background:#1B2C44}
+  html:not([data-theme="light"]) .rdcard .rcp{background:#2C4B72}
+}
+
+/* الشريط الصغير بتاع الإذاعة: فوق الشريط السفلي، بيبان طول ما البث شغال */
+.mini{position:fixed;left:10px;right:10px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:#0E1F3D;color:#fff;box-shadow:0 6px 18px rgba(6,16,32,.35);cursor:pointer}
+.mini .mi{font-size:18px;flex:none}
+.mini .mt{flex:1;min-width:0;display:block}
+.mini .mt b{display:block;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .mt small{display:block;font-size:10.5px;color:#A9C0DA;margin-top:2px}
+.mini .mb{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:13px;cursor:pointer}
+html[data-theme="dark"] .mini{background:#16294A;border:1px solid #27405F}
