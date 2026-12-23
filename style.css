@@ -432,3 +432,15 @@ html[data-theme="dark"] .rnote{background:rgba(200,162,75,.22);border-color:rgba
 .rdcard .rdplay:active{transform:scale(.96)}
 .rdcard .rdplay.on{background:linear-gradient(135deg,#3A8A63,#226B49);color:#fff;box-shadow:0 6px 14px rgba(34,107,73,.35)}
 html[data-theme="dark"] .rdcard .rdplay{box-shadow:0 6px 16px rgba(0,0,0,.4)}
+
+/* ====== حالة الإذاعة في الشريط ====== */
+.mini .mt small{display:block;font-size:10.5px;font-weight:700;color:#7A8899;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-theme="dark"] .mini .mt small{color:#93A3B8}
+.mini.recovering .mb,.mini.offline .mb{color:#B07E1E;border-color:#E3CE9B}
+.mini.failed{background:#FDECEC;border-color:#EFB6B6;color:#8A2020}
+.mini.failed .mt small{color:#A24A4A}
+.mini.failed .mb{background:#F8DADA;border-color:#EFB6B6;color:#8A2020}
+html[data-theme="dark"] .mini.failed{background:#2C1A20;border-color:#5C2E37;color:#F3C7C7}
+html[data-theme="dark"] .mini.failed .mt small{color:#D89A9A}
+html[data-theme="dark"] .mini.failed .mb{background:#3A2129;border-color:#5C2E37;color:#F3C7C7}
+.rdcard .rdplay.wait{background:linear-gradient(135deg,#E4D9BE,#C6B489);color:#12233F}

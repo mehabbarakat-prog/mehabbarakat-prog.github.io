@@ -84,7 +84,7 @@ function renderPrayers(){
   const rc=document.getElementById('rdcard');
   if(rc)rc.onclick=()=>{const i=entries.findIndex(e=>e&&e.stream);if(i>=0){st.prayers=false;openDetail(i)}};
   const rp=document.getElementById('rdplay');
-  if(rp)rp.onclick=async ev=>{ev.stopPropagation();if(RADIO_ON||RADIO_AUD){stopRadio();return}await radioStart(radioStream())};
+  if(rp)rp.onclick=ev=>{ev.stopPropagation();radioToggle()};
   try{radioUI()}catch(e){}
   $.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>go(b.dataset.n||null));
   tick();try{miniRadio()}catch(e){}}
@@ -101,7 +101,7 @@ const RADIO={
   section:'services',title:'إذاعة القرآن الكريم من القاهرة',
   description:'بث مباشر للإذاعة من القاهرة',
   type:'إذاعة',category:'إذاعة',sectionLabel:'الإذاعة',icon:'📻',_f:true,_o:0,
-  stream:'https://service.webvideocore.net/CL1olYogIrDWvwqiIKK7eDj2EPG1TJSZ96I3501GHL8PEQn19iEPIDOufl8yq2RY/a_8zddwpw4qxwk.m3u8',
+  stream:'https://service.webvideocore.net/CL1olYogIrDWvwqiIKK7eCxOS4PStqG9DuEjAr2ZjZQtvS3d4y9r0cvRhvS17SGN/a_7a4vuubc6mo8.m3u8',
   page:'https://misrquran.gov.eg/home'};
 const BUNDLED=[
   {section:'services',title:'الإسعاف',description:'بلاغات الطوارئ الطبية.',phone:'123'},
@@ -725,6 +725,9 @@ function render(){
   if(focus){const q=document.getElementById('q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
   tick();try{miniRadio()}catch(e){}} // عشان الساعة والعدّاد يظهروا فورًا مع أي رسم، من غير ثانية فاضية
 let RADIO_AUD=null, RADIO_HLS=null, RADIO_LOADING=null, RADIO_ON=false;
+// حالة الإذاعة: off / connecting / playing / recovering / offline / failed
+let RADIO_STATE='off', RADIO_TRIES=0, RADIO_RETRY=null, RADIO_WD=null, RADIO_URL='', RADIO_LAST=0, RADIO_EDGE=0;
+const RADIO_MAX_TRIES=6, RADIO_EDGE_GAP=2.5;
 function loadHls(){
   if(window.Hls)return Promise.resolve(window.Hls);
   if(RADIO_LOADING)return RADIO_LOADING;
@@ -735,11 +738,36 @@ function loadHls(){
     s.onerror=()=>rej(new Error('hls'));
     document.head.appendChild(s)});
   return RADIO_LOADING}
-// شريط صغير بيبان فوق الشريط السفلي طول ما الإذاعة شغالة، وبيقعد مع التنقل
 function dockNavH(){const n=document.querySelector('nav');return n&&n.offsetHeight?n.offsetHeight:0}
+function radioStream(){const i=entries.findIndex(e=>e&&e.stream);return i>=0?entries[i].stream:''}
+function radioText(){
+  if(RADIO_STATE==='playing')return{title:'إذاعة القرآن الكريم',sub:'شغالة دلوقتي',aria:'إذاعة القرآن الكريم — شغالة'};
+  if(RADIO_STATE==='connecting')return{title:'إذاعة القرآن الكريم',sub:'بيوصل…',aria:'بيوصل على الإذاعة'};
+  if(RADIO_STATE==='recovering')return{title:'إذاعة القرآن الكريم',sub:'بيوصل تاني لوحده…',aria:'بحاول أوصل تاني'};
+  if(RADIO_STATE==='offline')return{title:'البث وقف — مفيش نت',sub:'هيرجع لوحده أول ما النت يرجع',aria:'مفيش نت دلوقتي'};
+  if(RADIO_STATE==='failed')return{title:'البث وقف',sub:'دوس ▶ جرّب تاني',aria:'البث وقف — جرّب تاني'};
+  return{title:'إذاعة القرآن الكريم',sub:'',aria:'إذاعة القرآن الكريم'}}
+// آخر نقطة في البث (الحافة الحية): liveSyncPosition من hls.js، وإلا آخر البلاي ليست
+function radioEdge(a,hls){
+  try{if(hls&&typeof hls.liveSyncPosition==='number'&&isFinite(hls.liveSyncPosition)&&hls.liveSyncPosition>0)return hls.liveSyncPosition}catch(e){}
+  try{if(a&&isFinite(a.duration)&&a.duration>0)return Math.max(0,a.duration-RADIO_EDGE_GAP)}catch(e){}
+  return null}
+function radioJoinLive(a,hls,force){
+  const e=radioEdge(a,hls);if(e==null)return false;
+  RADIO_EDGE=e;
+  try{
+    const t=a.currentTime||0;
+    if(force||t<e-12||t>e){a.currentTime=e;return true}
+  }catch(_){}
+  return false}
+function radioClearTimers(){clearTimeout(RADIO_RETRY);RADIO_RETRY=null;clearInterval(RADIO_WD);RADIO_WD=null}
+function radioTeardown(){
+  if(RADIO_HLS){try{RADIO_HLS.destroy()}catch(e){}RADIO_HLS=null}
+  if(RADIO_AUD){const a=RADIO_AUD;RADIO_AUD=null;try{a.pause();a.removeAttribute('src');a.load()}catch(e){}}}
+function radioSetState(s){RADIO_STATE=s;RADIO_ON=(s==='playing');try{radioUI()}catch(e){}}
 function miniRadio(){
   const onRadioPage=st.detail!=null&&entries[st.detail]&&entries[st.detail].stream;
-  const showRadio=!!RADIO_ON&&!onRadioPage;
+  const showRadio=RADIO_STATE!=='off'&&!onRadioPage;
   let el=document.getElementById('dock');
   document.documentElement.style.setProperty('--navh',dockNavH()+'px');
   if(!el){el=document.createElement('div');el.id='dock';el.className='dock';el.innerHTML='<div class="in"></div>';document.body.appendChild(el)}
@@ -749,7 +777,10 @@ function miniRadio(){
   const tnm=p==='dark'?'غامق':p==='light'?'فاتح':'تلقائي زي الموبايل';
   let h='<button class="dbtn dth" id="dth" aria-label="المظهر: '+tnm+'" title="المظهر: '+tnm+'">'+tic+'</button>';
   h+='<button class="dbtn dfav'+(st.fav?' on':'')+'" id="dfav" aria-label="المفضلة" aria-current="'+(st.fav?'page':'false')+'"><span class="fi">'+favSvg(favN?1:0)+'</span><span class="ft">المفضلة</span>'+(favN?'<i class="fn">'+favN+'</i>':'')+'</button>';
-  if(showRadio)h+='<div class="mini" id="mini" role="button" tabindex="0" aria-label="إذاعة القرآن الكريم — شغالة"><span class="mi">📻</span><span class="mt"><b>إذاعة القرآن الكريم</b></span><button class="mb" id="mstop" aria-label="وقف البث">⏹</button></div>';
+  if(showRadio){
+    const t=radioText();
+    h+='<div class="mini '+RADIO_STATE+'" id="mini" role="button" tabindex="0" aria-label="'+esc(t.aria)+'"><span class="mi">📻</span><span class="mt"><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small></span>'+
+       (RADIO_STATE==='failed'?'<button class="mb" id="mretry" aria-label="جرّب تاني">▶</button>':'<button class="mb" id="mstop" aria-label="وقف البث">⏹</button>')+'</div>';}
   box.innerHTML=h;
   box.classList.toggle('solo',!showRadio);
   const th=box.querySelector('#dth');
@@ -763,22 +794,24 @@ function miniRadio(){
   if(mb)mb.onclick=()=>{const i=entries.findIndex(e=>e&&e.stream);if(i<0)return;st.prayers=false;st.fav=false;st.nd=null;st.hub=null;openDetail(i)};
   const sb=box.querySelector('#mstop');
   if(sb)sb.onclick=ev=>{ev.stopPropagation();stopRadio()};
+  const rb=box.querySelector('#mretry');
+  if(rb)rb.onclick=ev=>{ev.stopPropagation();radioRetry()};
   document.documentElement.style.setProperty('--dock',(box.offsetHeight+16)+'px')}
 function radioUI(){
-  const b=document.getElementById('rdbtn'),s=document.getElementById('rdst'),p=document.getElementById('rdplay');
-  if(b)b.textContent=RADIO_ON?'⏹ وقف البث':'▶ اسمع البث المباشر';
-  if(p){p.textContent=RADIO_ON?'⏹':'▶';p.classList.toggle('on',!!RADIO_ON)}
-  if(s){delete s.dataset.busy;s.textContent=RADIO_ON?'شغال دلوقتي — دوس وقف عشان تقفله':'بث مباشر من القاهرة'}
+  const b=document.getElementById('rdbtn'),s=document.getElementById('rdst'),p=document.getElementById('rdplay'),pg=document.getElementById('rdpage');
+  const S=RADIO_STATE;
+  const btn={off:'▶ اسمع البث المباشر',connecting:'بيحمّل…',playing:'⏹ وقف البث',recovering:'بيوصل تاني…',offline:'مفيش نت — بيحاول',failed:'▶ جرّب تاني'}[S]||'▶ اسمع البث المباشر';
+  const sub={off:'بث مباشر من القاهرة',connecting:'بيحمّل البث…',playing:'شغال دلوقتي — دوس وقف عشان تقفله',recovering:'البث اتأخر — بحاول أوصل تاني لوحدي',offline:'مفيش نت دلوقتي — أول ما يرجع هيشتغل لوحده',failed:'البث وقف — دوس ▶ جرّب تاني'}[S]||'بث مباشر من القاهرة';
+  if(b){b.textContent=btn;b.disabled=(S==='connecting'||S==='recovering')}
+  if(s){delete s.dataset.busy;s.textContent=sub}
+  if(p){p.textContent=(S==='playing')?'⏹':(S==='connecting'||S==='recovering')?'…':'▶';p.classList.toggle('on',S==='playing');p.classList.toggle('wait',S==='connecting'||S==='recovering')}
+  if(pg)pg.classList.toggle('hot',S==='failed');
   miniRadio()}
 function stopRadio(){
-  if(RADIO_HLS){try{RADIO_HLS.destroy()}catch(e){}RADIO_HLS=null}
-  if(RADIO_AUD){try{RADIO_AUD.pause();RADIO_AUD.removeAttribute('src');RADIO_AUD.load()}catch(e){}RADIO_AUD=null}
-  RADIO_ON=false;
+  radioClearTimers();radioTeardown();RADIO_TRIES=0;RADIO_STATE='off';RADIO_ON=false;
   if('mediaSession' in navigator){try{navigator.mediaSession.playbackState='paused'}catch(e){}}
   radioUI()}
-function radioFail(){
-  stopRadio();
-  const s=document.getElementById('rdst'),pg=document.getElementById('rdpage');
+function radioFail(){stopRadio();const s=document.getElementById('rdst'),pg=document.getElementById('rdpage');
   if(s)s.textContent='مش قادر يشغّل البث دلوقتي — جرّب تاني، أو افتحه من الموقع الرسمي.';
   if(pg)pg.classList.add('hot')}
 // ميتاداتا البث: اسم الإذاعة وأزرار التشغيل على شاشة القفل وفي الإشعار
@@ -787,51 +820,117 @@ function radioSession(){
   try{
     navigator.mediaSession.metadata=new MediaMetadata({title:'إذاعة القرآن الكريم من القاهرة',artist:'بث مباشر',album:'دليل قريتنا ميت عفيف'});
     navigator.mediaSession.playbackState='playing';
-    navigator.mediaSession.setActionHandler('play',()=>{if(RADIO_AUD){RADIO_AUD.play().catch(()=>{});RADIO_ON=true;radioUI()}});
+    navigator.mediaSession.setActionHandler('play',()=>radioRetry());
     navigator.mediaSession.setActionHandler('pause',()=>stopRadio());
     navigator.mediaSession.setActionHandler('stop',()=>stopRadio());
   }catch(e){}}
-async function radioStart(stream){
+function radioWatchdog(){
+  clearInterval(RADIO_WD);
+  RADIO_WD=setInterval(()=>{
+    if(RADIO_STATE!=='playing')return;
+    const a=RADIO_AUD;if(!a)return;
+    const idle=Date.now()-RADIO_LAST;
+    if(a.ended){radioRecover('ended');return}
+    if(a.paused&&idle>6000){radioRecover('paused');return}
+    if(a.readyState<2&&idle>10000){radioRecover('stall');return}
+    if(idle>20000){radioRecover('idle');return}
+  },4000)}
+// محاولة تشغيل واحدة: بتبدأ من الحافة الحية دايمًا
+async function radioStart(stream,opts){
+  opts=opts||{};
   if(!stream)return false;
-  if(RADIO_ON||RADIO_AUD)return true;
-  const s=document.getElementById('rdst'),b=document.getElementById('rdbtn');
-  if(s){s.textContent='بيحمّل…';s.dataset.busy='1'}
-  if(b)b.textContent='⏹ وقف البث';
+  if(RADIO_STATE==='playing'&&!opts.force)return true;
+  RADIO_URL=stream;
+  radioClearTimers();radioTeardown();
+  radioSetState('connecting');
   const a=new Audio();RADIO_AUD=a;a.preload='auto';
-  a.addEventListener('playing',()=>{RADIO_ON=true;if(s)s.textContent='شغال دلوقتي — دوس وقف عشان تقفله';radioSession();radioUI()});
-  a.addEventListener('error',()=>{if(RADIO_AUD===a)radioFail()});
+  let settled=false,hlsRef=null;
+  const finish=ok=>{
+    if(settled)return;settled=true;clearTimeout(to);
+    if(ok){RADIO_TRIES=0;RADIO_LAST=Date.now();radioSetState('playing');radioSession();radioWatchdog()}
+    else radioAttemptFailed()};
+  const to=setTimeout(()=>finish(false),14000);
+  const join=()=>{if(RADIO_AUD===a)radioJoinLive(a,hlsRef,true)};
+  a.addEventListener('loadedmetadata',join);
+  a.addEventListener('durationchange',()=>{if(RADIO_AUD===a&&RADIO_STATE!=='playing')join()});
+  a.addEventListener('playing',()=>{if(RADIO_AUD!==a)return;radioJoinLive(a,hlsRef,false);RADIO_LAST=Date.now();finish(true)});
+  a.addEventListener('timeupdate',()=>{if(RADIO_AUD===a&&!a.paused)RADIO_LAST=Date.now()});
+  a.addEventListener('ended',()=>{if(RADIO_AUD===a)radioRecover('ended')});
+  a.addEventListener('error',()=>{if(RADIO_AUD===a)finish(false)});
   const Hls=await loadHls().catch(()=>null);
   if(RADIO_AUD!==a)return false;
   if(Hls&&Hls.isSupported()){
     try{
-      const h=new Hls({enableWorker:true,lowLatencyMode:false});
-      RADIO_HLS=h;
-      h.on(Hls.Events.ERROR,(_,d)=>{if(d&&d.fatal&&RADIO_AUD===a)radioFail()});
+      const h=new Hls({enableWorker:true,lowLatencyMode:false,liveSyncDurationCount:3,liveMaxLatencyDurationCount:10,backBufferLength:30,startPosition:-1});
+      hlsRef=h;RADIO_HLS=h;
+      h.on(Hls.Events.MANIFEST_PARSED,()=>{join();try{h.startLoad(-1)}catch(_){}});
+      h.on(Hls.Events.LEVEL_LOADED,()=>{if(RADIO_STATE!=='playing')join()});
+      h.on(Hls.Events.LEVEL_UPDATED,()=>{
+        if(RADIO_STATE!=='playing')return;
+        const e=radioEdge(a,h);
+        if(e!=null&&(e-a.currentTime)>25){try{a.currentTime=e}catch(_){}}});
+      h.on(Hls.Events.ERROR,(_,d)=>{if(d&&d.fatal&&RADIO_AUD===a)finish(false)});
       h.loadSource(stream);h.attachMedia(a);
-    }catch(_){radioFail();return false}
+    }catch(_){finish(false);return false}
   }else if(a.canPlayType('application/vnd.apple.mpegurl')){
     a.src=stream;
-  }else{radioFail();return false}
-  try{await a.play()}catch(_){
-    if(s)s.textContent='دوس على ▶ تاني عشان يبدأ الصوت.';
-    if(b)b.textContent='▶ اسمع البث المباشر';
-    return false}
-  return true}
-function radioStream(){const i=entries.findIndex(e=>e&&e.stream);return i>=0?entries[i].stream:''}
-// زر الإذاعة اللي بره صفحة الإذاعة: بيشغّل البث على طول
+  }else{finish(false);return false}
+  try{await a.play()}catch(_){}
+  return new Promise(res=>{const iv=setInterval(()=>{if(settled){clearInterval(iv);res(RADIO_STATE==='playing')}},250);
+    setTimeout(()=>{clearInterval(iv);res(RADIO_STATE==='playing')},15000)});
+}
+function radioAttemptFailed(){
+  radioTeardown();radioClearTimers();
+  if(typeof navigator!=='undefined'&&navigator.onLine===false){radioSetState('offline');return}
+  RADIO_TRIES++;
+  if(RADIO_TRIES>RADIO_MAX_TRIES){radioSetState('failed');return}
+  radioSetState('recovering');
+  RADIO_RETRY=setTimeout(()=>{radioStart(RADIO_URL,{force:true})},Math.min(1500*RADIO_TRIES,8000));
+}
+function radioRecover(why){
+  if(RADIO_STATE==='off'||RADIO_STATE==='failed')return;
+  if(RADIO_STATE==='recovering'||RADIO_STATE==='offline')return;
+  if(typeof navigator!=='undefined'&&navigator.onLine===false){radioClearTimers();radioTeardown();radioSetState('offline');return}
+  radioClearTimers();radioTeardown();
+  radioSetState('recovering');
+  RADIO_RETRY=setTimeout(()=>radioStart(RADIO_URL,{force:true}),900);
+}
+function radioRetry(){
+  RADIO_TRIES=0;
+  radioStart(radioStream()||RADIO_URL,{force:true});
+}
+async function radioToggle(){
+  if(RADIO_STATE==='playing'){stopRadio();return}
+  if(RADIO_STATE==='connecting')return;
+  if(RADIO_STATE==='failed'||RADIO_STATE==='offline'||RADIO_STATE==='recovering'){radioRetry();return}
+  await radioStart(radioStream(),{force:true});
+}
 async function radioTap(){
-  if(RADIO_ON){toast('الإذاعة شغالة — توقفها من الشريط تحت');return}
-  const ok=await radioStart(radioStream());
-  if(ok)toast('شغّلت إذاعة القرآن')}
+  if(RADIO_STATE==='playing'){toast('الإذاعة شغالة — توقفها من الشريط تحت');return}
+  if(RADIO_STATE==='failed'||RADIO_STATE==='offline'||RADIO_STATE==='recovering'){radioRetry();return}
+  const ok=await radioStart(radioStream(),{force:true});
+  if(ok)toast('شغّلت إذاعة القرآن');
+}
 function wireRadio(e){
   const b=document.getElementById('rdbtn');
   if(!b||!e||!e.stream)return;
   radioUI();
-  b.onclick=async()=>{
-    if(RADIO_ON||RADIO_AUD){stopRadio();return}
-    await radioStart(e.stream);
-  };
+  b.onclick=()=>radioToggle();
 }
+// النت بيروح ويرجع، والشاشة بتتقفل وبتفتح: نرجع للبث الحقيقي لوحده
+window.addEventListener('offline',()=>{
+  if(RADIO_STATE==='playing'||RADIO_STATE==='recovering'||RADIO_STATE==='connecting'){
+    radioClearTimers();radioTeardown();radioSetState('offline')}});
+window.addEventListener('online',()=>{
+  if(RADIO_STATE==='offline'){RADIO_TRIES=0;radioStart(RADIO_URL||radioStream(),{force:true})}});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return;
+  if(RADIO_STATE==='playing'){
+    const a=RADIO_AUD,idle=Date.now()-RADIO_LAST;
+    if(!a||a.paused||a.readyState<2||idle>15000)radioRecover('visible');
+  }else if(RADIO_STATE==='offline'&&typeof navigator!=='undefined'&&navigator.onLine){
+    RADIO_TRIES=0;radioStart(RADIO_URL||radioStream(),{force:true})}});
+try{document.addEventListener('resume',()=>{if(RADIO_STATE==='playing'||RADIO_STATE==='recovering')radioRecover('resume')})}catch(e){}
 function bind(){
   $.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{sfx('tab');st.shopTab=b.dataset.sh;render()});
   const onc=$.querySelector('.seg.chips .on');if(onc)onc.scrollIntoView({block:'nearest',inline:'center'});
