@@ -61,7 +61,7 @@ function cdString(n){const now=new Date();const base=new Date(now);base.setHours
   const target=new Date(base.getTime()+n.h*3600000+(n.tomorrow?86400000:0));
   let s=Math.max(0,Math.floor((target-now)/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;
   return 'متبقي '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')}
-function prayerCard(){const n=nextPrayer();return `<button class="prc" id="prc"><small>🕌 مواقيت الصلاة</small><div class="nx"><b id="prc-name">الصلاة الجاية: ${n.label}</b><span class="tm" id="prc-time">${fmtT(n.h)}</span></div><div class="cd"><span class="clk" id="prc-clk">${clockStr()}</span><span class="dot">•</span><span class="cdv" id="prc-cd"></span></div></button>`}
+function prayerCard(){const n=nextPrayer();return `<div class="prc" id="prc" role="button" tabindex="0" aria-label="مواقيت الصلاة"><div class="prtop"><small>🕌 مواقيت الصلاة</small><button class="rnote" id="rnote" type="button" aria-label="جوّاها إذاعة قرآن — شغّلها">📻 جوّاها إذاعة قرآن</button></div><div class="nx"><b id="prc-name">الصلاة الجاية: ${n.label}</b><span class="tm" id="prc-time">${fmtT(n.h)}</span></div><div class="cd"><span class="clk" id="prc-clk">${clockStr()}</span><span class="dot">•</span><span class="cdv" id="prc-cd"></span></div></div>`}
 function aboutBlock(){return `<div class="aboutv"><h2>نبذة عن القرية</h2>${ABOUT_VILLAGE.map(p=>`<p>${p}</p>`).join('')}</div>`}
 const YOUTH_TEXT=[
 '#قريتنا_ميت_عفيف كلمة شكر وعرفان لهذا الجيل الرائع جيل رابطة شباب ميت عفيف – نواة العمل الجماعي والخدمي بالقرية حيث تبلورت اهدافهم الي الحفاظ على روابط أهل البلد ووحدتهم ككيان واحد ..',
@@ -76,13 +76,16 @@ function renderPrayers(){
   h+=`<div class="prhead"><div class="hj">🌙 ${hijri}</div><div class="loc">📍 ميت عفيف - مركز الباجور، المنوفية</div></div>`;
   h+='<div class="prcard">'+PRAYER_ROWS.map(p=>`<div class="prw" data-k="${p.k}"><span>${p.label}</span><b>${fmtT(t[p.k])}</b></div>`).join('')+'</div>';
   h+='<div class="prcd" id="pr-cd"></div>';
-  if(entries.some(e=>e&&e.stream))h+=`<button class="rdcard" id="rdcard"><span class="rci">📻</span><span class="rct"><b>إذاعة القرآن الكريم من القاهرة</b><small>بث مباشر — اسمع من جوه التطبيق</small></span><span class="rcp">▶</span></button>`;
+  if(entries.some(e=>e&&e.stream))h+=`<div class="rdcard" id="rdcard" role="button" tabindex="0" aria-label="إذاعة القرآن الكريم"><button class="rdplay" id="rdplay" type="button" aria-label="شغّل إذاعة القرآن الكريم">▶</button><span class="rct"><b>إذاعة القرآن الكريم من القاهرة</b><small>دوس ▶ واسمع البث المباشر</small></span><span class="rch">‹</span></div>`;
   h+='</main>'+nav();
   $.innerHTML=h;
   document.getElementById('back').onclick=()=>history.back();
   wireTheme();wireSnd();
   const rc=document.getElementById('rdcard');
   if(rc)rc.onclick=()=>{const i=entries.findIndex(e=>e&&e.stream);if(i>=0){st.prayers=false;openDetail(i)}};
+  const rp=document.getElementById('rdplay');
+  if(rp)rp.onclick=async ev=>{ev.stopPropagation();if(RADIO_ON||RADIO_AUD){stopRadio();return}await radioStart(radioStream())};
+  try{radioUI()}catch(e){}
   $.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>go(b.dataset.n||null));
   tick();try{miniRadio()}catch(e){}}
 function tick(){const n=nextPrayer();const cd=cdString(n);
@@ -762,8 +765,9 @@ function miniRadio(){
   if(sb)sb.onclick=ev=>{ev.stopPropagation();stopRadio()};
   document.documentElement.style.setProperty('--dock',(box.offsetHeight+16)+'px')}
 function radioUI(){
-  const b=document.getElementById('rdbtn'),s=document.getElementById('rdst');
+  const b=document.getElementById('rdbtn'),s=document.getElementById('rdst'),p=document.getElementById('rdplay');
   if(b)b.textContent=RADIO_ON?'⏹ وقف البث':'▶ اسمع البث المباشر';
+  if(p){p.textContent=RADIO_ON?'⏹':'▶';p.classList.toggle('on',!!RADIO_ON)}
   if(s){delete s.dataset.busy;s.textContent=RADIO_ON?'شغال دلوقتي — دوس وقف عشان تقفله':'بث مباشر من القاهرة'}
   miniRadio()}
 function stopRadio(){
@@ -787,31 +791,45 @@ function radioSession(){
     navigator.mediaSession.setActionHandler('pause',()=>stopRadio());
     navigator.mediaSession.setActionHandler('stop',()=>stopRadio());
   }catch(e){}}
+async function radioStart(stream){
+  if(!stream)return false;
+  if(RADIO_ON||RADIO_AUD)return true;
+  const s=document.getElementById('rdst'),b=document.getElementById('rdbtn');
+  if(s){s.textContent='بيحمّل…';s.dataset.busy='1'}
+  if(b)b.textContent='⏹ وقف البث';
+  const a=new Audio();RADIO_AUD=a;a.preload='auto';
+  a.addEventListener('playing',()=>{RADIO_ON=true;if(s)s.textContent='شغال دلوقتي — دوس وقف عشان تقفله';radioSession();radioUI()});
+  a.addEventListener('error',()=>{if(RADIO_AUD===a)radioFail()});
+  const Hls=await loadHls().catch(()=>null);
+  if(RADIO_AUD!==a)return false;
+  if(Hls&&Hls.isSupported()){
+    try{
+      const h=new Hls({enableWorker:true,lowLatencyMode:false});
+      RADIO_HLS=h;
+      h.on(Hls.Events.ERROR,(_,d)=>{if(d&&d.fatal&&RADIO_AUD===a)radioFail()});
+      h.loadSource(stream);h.attachMedia(a);
+    }catch(_){radioFail();return false}
+  }else if(a.canPlayType('application/vnd.apple.mpegurl')){
+    a.src=stream;
+  }else{radioFail();return false}
+  try{await a.play()}catch(_){
+    if(s)s.textContent='دوس على ▶ تاني عشان يبدأ الصوت.';
+    if(b)b.textContent='▶ اسمع البث المباشر';
+    return false}
+  return true}
+function radioStream(){const i=entries.findIndex(e=>e&&e.stream);return i>=0?entries[i].stream:''}
+// زر الإذاعة اللي بره صفحة الإذاعة: بيشغّل البث على طول
+async function radioTap(){
+  if(RADIO_ON){toast('الإذاعة شغالة — توقفها من الشريط تحت');return}
+  const ok=await radioStart(radioStream());
+  if(ok)toast('شغّلت إذاعة القرآن')}
 function wireRadio(e){
-  const b=document.getElementById('rdbtn'),s=document.getElementById('rdst'),pg=document.getElementById('rdpage');
+  const b=document.getElementById('rdbtn');
   if(!b||!e||!e.stream)return;
   radioUI();
   b.onclick=async()=>{
     if(RADIO_ON||RADIO_AUD){stopRadio();return}
-    s.textContent='بيحمّل…';s.dataset.busy='1';b.textContent='⏹ وقف البث';
-    const a=new Audio();RADIO_AUD=a;a.preload='auto';
-    a.addEventListener('playing',()=>{RADIO_ON=true;s.textContent='شغال دلوقتي — دوس وقف عشان تقفله';radioSession();miniRadio()});
-    a.addEventListener('error',()=>{if(RADIO_AUD===a)radioFail()});
-    const Hls=await loadHls().catch(()=>null);
-    if(RADIO_AUD!==a)return;
-    if(Hls&&Hls.isSupported()){
-      try{
-        const h=new Hls({enableWorker:true,lowLatencyMode:false});
-        RADIO_HLS=h;
-        h.on(Hls.Events.ERROR,(_,d)=>{if(d&&d.fatal&&RADIO_AUD===a)radioFail()});
-        h.loadSource(e.stream);h.attachMedia(a);
-      }catch(_){radioFail();return}
-    }else if(a.canPlayType('application/vnd.apple.mpegurl')){
-      a.src=e.stream;
-    }else{radioFail();return}
-    a.play().catch(()=>{
-      if(s)s.textContent='دوس على ▶ تاني عشان يبدأ الصوت.';
-      if(b)b.textContent='▶ اسمع البث المباشر'});
+    await radioStart(e.stream);
   };
 }
 function bind(){
@@ -830,7 +848,9 @@ function bind(){
     else{st.installHelp=!st.installHelp;render()}};
   const sh=document.getElementById('sh');if(sh)sh.onclick=shareApp;
   const sh2=document.getElementById('sh2');if(sh2)sh2.onclick=shareApp;
-  const prc=document.getElementById('prc');if(prc)prc.onclick=()=>{sfx('open');st.prayers=true;history.pushState({p:1},'');render();window.scrollTo(0,0)};
+  const prc=document.getElementById('prc');if(prc){prc.onclick=()=>{sfx('open');st.prayers=true;history.pushState({p:1},'');render();window.scrollTo(0,0)};
+    prc.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();prc.onclick()}}}
+  const rnote=document.getElementById('rnote');if(rnote)rnote.onclick=ev=>{ev.stopPropagation();radioTap()};
   const q=document.getElementById('q');if(q)q.oninput=()=>{st.query=q.value.trim();render()};
 }
 

@@ -385,18 +385,18 @@ html[data-theme="dark"] .radio .btn.o.hot{border-color:#7A5A1E;color:#F0C05A;bac
 .rdcard .rct{flex:1;min-width:0}
 .rdcard .rct b{display:block;color:var(--navy);font-size:14px;font-weight:800}
 .rdcard .rct small{display:block;color:#71808F;font-size:11px;margin-top:4px}
-.rdcard .rcp{flex:none;width:38px;height:38px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+.rdcard .rch{flex:none;color:#9AA7B5;font-size:22px;line-height:1}
 html[data-theme="dark"] .rdcard{background:#132238;border-color:#24374F}
 html[data-theme="dark"] .rdcard .rct b{color:#EAF1F8}
 html[data-theme="dark"] .rdcard .rct small{color:#93A3B8}
 html[data-theme="dark"] .rdcard .rci{background:#1B2C44}
-html[data-theme="dark"] .rdcard .rcp{background:#2C4B72}
+html[data-theme="dark"] .rdcard .rch{color:#8697AE}
 @media (prefers-color-scheme: dark){
   html:not([data-theme="light"]) .rdcard{background:#132238;border-color:#24374F}
   html:not([data-theme="light"]) .rdcard .rct b{color:#EAF1F8}
   html:not([data-theme="light"]) .rdcard .rct small{color:#93A3B8}
   html:not([data-theme="light"]) .rdcard .rci{background:#1B2C44}
-  html:not([data-theme="light"]) .rdcard .rcp{background:#2C4B72}
+  html:not([data-theme="light"]) .rdcard .rch{color:#8697AE}
 }
 
 /* الشريط الصغير بتاع الإذاعة: فوق الشريط السفلي، بيبان طول ما البث شغال */
@@ -421,3 +421,14 @@ html[data-theme="dark"] .dfav .fi{color:#F0C05A}
 html[data-theme="dark"] .dfav .fn{background:#1E3350;color:#E9EFF7}
 html[data-theme="dark"] .dfav.on{background:#172A45;border-color:#3A5372}
 html[data-theme="dark"] .mini .mb{background:#1E3350;border-color:#2C4463;color:#E9EFF7}
+
+/* ====== إشعار الإذاعة جنب مواقيت الصلاة + سهم التشغيل في صفحة الصلاة ====== */
+.prc .prtop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.prc .prtop small{margin-bottom:0}
+.rnote{display:inline-flex;align-items:center;gap:4px;flex:none;border:1px solid rgba(200,162,75,.55);background:rgba(200,162,75,.16);color:var(--gold2);font:inherit;font-size:11.5px;font-weight:800;border-radius:999px;padding:4px 9px;cursor:pointer;line-height:1.6}
+.rnote:active{transform:scale(.97)}
+html[data-theme="dark"] .rnote{background:rgba(200,162,75,.22);border-color:rgba(200,162,75,.62);color:#F3D89C}
+.rdcard .rdplay{width:54px;height:54px;border-radius:50%;border:0;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#EBD08A,#C8A24B);color:#12233F;font-size:19px;line-height:1;box-shadow:0 6px 14px rgba(200,162,75,.35);cursor:pointer}
+.rdcard .rdplay:active{transform:scale(.96)}
+.rdcard .rdplay.on{background:linear-gradient(135deg,#3A8A63,#226B49);color:#fff;box-shadow:0 6px 14px rgba(34,107,73,.35)}
+html[data-theme="dark"] .rdcard .rdplay{box-shadow:0 6px 16px rgba(0,0,0,.4)}
