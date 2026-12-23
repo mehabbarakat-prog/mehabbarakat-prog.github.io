@@ -319,14 +319,14 @@ function favBtn(n){
 const OH_DAY={'السبت':6,'الاحد':0,'الاثنين':1,'الاتنين':1,'الثلاثاء':2,'التلاتاء':2,'التلات':2,'الثلاث':2,'الاربعاء':3,'الاربع':3,'الخميس':4,'الجمعه':5};
 const OH_CLOSED=/(مقفول|مغلق|اجازه|عطله|راحه|closed)/;
 const OH_ALWAYS=/(24\s*ساع|علي مدار اليوم|طول اليوم|مفتوح دايما|دايما مفتوح|24\s*\/\s*7)/;
-const OH_TIME=/(\d{1,2})(?::(\d{1,2}))?\s*(صباحا|صباح|الصبح|صبح|am|مساء|مسا|بالليل|الليل|ظهرا|الضهر|pm|ص|م|ض)?(?![ا-ي])/g;
+const OH_TIME=/(\d{1,2})(?::(\d{1,2}))?\s*(صباحا|صباح|الصبح|صبح|am|مساء|مسا|بالليل|الليل|ظهرا|الضهر|ظهر|pm|ص|م|ض|ظ)?(?![ا-ي])/g;
 const OH_JOIN=/^\s*(?:-|~|الي|ال|ل|حتي|to|till|&)\s*$/;
 function ohMin(h,m,mark,is24){
   h=+h;m=m?+m:0;
   if(m>59||h>24)return null;
   if(!mark&&is24)return h*60+m;
   if(mark){
-    if(/^(ظهرا|الضهر|ض)$/.test(mark))return h>12?null:(h===12?12:h+12)*60+m;
+    if(/^(ظهرا|الضهر|ظهر|ض|ظ)$/.test(mark))return h>12?null:(h===12?12:h+12)*60+m;
     if(/^(م|مساء|مسا|بالليل|الليل|pm)$/.test(mark))return h>12?null:(h===12?24:h+12)*60+m;
     return h>12?null:(h===12?0:h)*60+m; // ص
   }
@@ -334,7 +334,7 @@ function ohMin(h,m,mark,is24){
   return null;              // رقم من 1 لـ 12 من غير ص/م: مش بنخمّن
 }
 function ohParse(raw){
-  const s=norm(raw).replace(/[\u060c،]/g,',').replace(/[–—−]/g,'-').replace(/\s+/g,' ').trim();
+  const s=norm(raw).replace(/[\u060c،]/g,',').replace(/[–—−…]/g,'-').replace(/\.{2,}/g,'-').replace(/\s+/g,' ').trim();
   if(!s)return null;
   if(OH_ALWAYS.test(s))return{always:true,offDays:[]};
   const parts=s.split(/[,;\/]|\s+و\s+/).map(x=>x.trim()).filter(Boolean);
