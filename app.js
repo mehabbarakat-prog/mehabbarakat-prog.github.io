@@ -15,8 +15,9 @@ const SECTIONS={
   tukTuks:{label:'التوك توك',sub:'السائقين والأجرة',icon:'🛺',tint:'#F6EED4',tabs:['tuktuk','التوك توك','TukTuks','Tuk Tuks']},
   services:{label:'خدمات قريتنا',sub:'الجهات وأرقامها',icon:'🛎️',tint:'#DEEAF1',tabs:['services','خدمات المدينة','Services']},
   contacts:{label:'أرقام مهمة',sub:'أشخاص للتواصل',icon:'📇',tint:'#F3E4E3',tabs:['contacts','أرقام مهمة','Contacts']},
-  places:{label:'عن قريتنا',sub:'نبذة وأماكن معروفة',icon:'📍',tint:'#E7E7F2',tabs:['places','عن المدينة','Places']}
+  places:{label:'عن قريتنا',sub:'نبذة وأماكن معروفة',icon:'📍',tint:'#E7E7F2',tabs:['places','عن المدينة','Places']},
 };
+let VIDEOS=[];
 const ABOUT_TABS=['about','About'];
 // ====== مواقيت الصلاة (ميت عفيف - الباجور، المنوفية) ======
 // الحساب محلي بالكامل (بدون إنترنت) بالطريقة المصرية: الفجر 19.5°، العشاء 17.5°
@@ -247,6 +248,7 @@ function matches(e,text){
 let entries=BUNDLED;
 try{const c=JSON.parse(localStorage.getItem('cg-data')||'null');if(Array.isArray(c)&&c.length)entries=c}catch(e){}
 try{const c=localStorage.getItem('cg-city');if(c){CITY=c;document.title=c}}catch(e){}
+try{const v=JSON.parse(localStorage.getItem('cg-vid')||'null');if(Array.isArray(v))VIDEOS=v}catch(e){}
 let st={shopTab:'all',hub:null,nd:null,section:null,query:'',loading:false,detail:null,installHelp:false,prayers:false,dlmiss:false,fav:false};
 const $=document.getElementById('app');
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
@@ -263,7 +265,7 @@ function withExtras(list){
 async function reload(){
   st.loading=true;render();
   const extrasP=(async()=>{await loadImages();await loadExtras()})();
-  const hubP=loadHub();const galP=loadGallery();
+  const hubP=loadHub();const galP=loadGallery();const vidP=loadVideosJob();
   const parts={};
   const paint=()=>{
     if(!st.section&&!st.query&&st.detail==null&&!st.prayers&&!st.nd){
@@ -272,7 +274,7 @@ async function reload(){
     }
   };
   const d=await loadFromSheet((k,list)=>{parts[k]=list;paint()});
-  await extrasP;await hubP;await galP;
+  await extrasP;await hubP;await galP;await vidP;
   if(d){entries=withExtras(d);lastDataAt=Date.now();try{localStorage.setItem('cg-data',JSON.stringify(d));localStorage.setItem('cg-city',CITY)}catch(e){}}
   else{entries=withExtras(entries);toast('تعذّر تحديث البيانات، بنعرض آخر نسخة محفوظة')}
   st.loading=false;render();if(!openDeepLink())deepLinkMissing()}
@@ -418,8 +420,65 @@ function ohRefreshAll(){
   })}
 setInterval(()=>{if(!document.hidden)try{ohRefreshAll()}catch(e){}},60000);
 
+// ====== فيديوهات القرية: تبويب «فيديوهات» في الشيت (العنوان، اللينك، الوصف) ======
+// العنوان والوصف اختياريين: لو الصف فيه لينك بس بيتعرض برضه.
+// الصورة بتيجي من يوتيوب، ولو مش راضية تتحمل الكارت بيرجع لوحده لشكل بدون صورة.
+const VID_TAB='فيديوهات';
+const VID_T_COLS=['العنوان','عنوان الفيديو','عنوان','title','name','الاسم','اسم الفيديو'];
+const VID_L_COLS=['اللينك','الرابط','لينك','link','url','link photos','رابط الفيديو','رابط'];
+const VID_D_COLS=['الوصف','وصف','تفاصيل','description','desc'];
+const PLAY_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+function vidSource(u){
+  u=String(u||'');
+  if(/youtu\.?be|youtube\.com/i.test(u))return 'يوتيوب';
+  if(/facebook\.com|fb\.watch|fb\.me/i.test(u))return 'فيسبوك';
+  return ''}
+function ytId(u){
+  const m=String(u||'').match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);
+  return m?m[1]:''}
+function vidThumb(u){
+  const id=ytId(u);
+  return id?('https://img.youtube.com/vi/'+id+'/hqdefault.jpg'):''}
+function videosFromCsv(csv){
+  if(!csv)return [];
+  const rows=parseCsv(csv);
+  if(!rows.length)return [];
+  const head=rows[0].map(h=>norm(h));
+  // لو الشيت رجّع تبويب تاني بالغلط (gviz بيرجّع أول تبويب للاسم المجهول) نرفض القراءة
+  if(head.some(h=>h==='category'||h==='phone'||h==='whatsapp'||h==='key'||h==='hours'))return [];
+  const find=function(list){for(const a of list){const i=head.indexOf(norm(a));if(i>=0)return i}return -1};
+  const iL=find(VID_L_COLS);
+  if(iL<0)return [];
+  const iT=find(VID_T_COLS),iD=find(VID_D_COLS);
+  const out=[];
+  for(let i=1;i<rows.length;i++){
+    const r=rows[i]||[];
+    const l=String(r[iL]||'').trim();
+    if(!/^https?:\/\//i.test(l))continue;
+    const t=String(iT>=0?(r[iT]||''):'').trim();
+    out.push({section:'videos',title:t,description:iD>=0?String(r[iD]||'').trim():'',link:l,src:vidSource(l),thumb:vidThumb(l)})}
+  return out}
+async function loadVideosJob(){
+  const csv=await fetchTab(VID_TAB);
+  if(csv==null)return false;                 // الشبكة وقعت: نسيب اللي محفوظ على الجهاز
+  VIDEOS=videosFromCsv(csv);
+  try{localStorage.setItem('cg-vid',JSON.stringify(VIDEOS))}catch(e){}
+  return true}
+function videosBlock(){
+  if(!VIDEOS.length)return '';
+  return '<h2 class="vidh">🎬 فيديوهات القرية</h2><div class="vidlist">'+VIDEOS.map(videoCard).join('')+'</div>'}
+function videoCard(e){
+  const yt=e.src==='يوتيوب',fb=e.src==='فيسبوك';
+  const badge=yt?'<span class="vsrc yt">▶ يوتيوب</span>':(fb?'<span class="vsrc fb">f فيسبوك</span>':'');
+  const tag=yt?'<span class="vtag yt">▶ يوتيوب</span>':(fb?'<span class="vtag fb">f فيسبوك</span>':'');
+  const img=e.thumb?'<div class="vthumb"><img src="'+esc(e.thumb)+'" alt="" loading="lazy" onerror="this.closest(\'.vcard\').classList.add(\'nothumb\')"><div class="vplay"><i>'+PLAY_SVG+'</i></div>'+badge+'</div>':'';
+  const name=e.title||(e.src?('فيديو '+e.src):'فيديو');   // مفيش عمود عنوان في تبويبه: بنكتب نوع الفيديو
+  return '<a class="vcard'+(e.thumb?'':' nothumb')+'" href="'+esc(e.link)+'" target="_blank" rel="noopener">'+img+
+    '<div class="vbody"><span class="vcirc">'+PLAY_SVG+'</span><span class="vtx"><b>'+esc(name)+'</b>'+
+    (e.description?'<small>'+esc(e.description)+'</small>':'')+tag+'</span></div></a>'}
+
 // ====== العرض ======
-function card(e){const i=entries.indexOf(e);const S=SECTIONS[e.section];
+function card(e){if(e.section==='videos')return videoCard(e);const i=entries.indexOf(e);const S=SECTIONS[e.section];
   return `<div class="card" data-d="${i}"><div class="ci">${S.icon}</div><div class="tx"><div class="th"><b>${esc(e.title)}</b>${ohChip(e,i)}${favStar(e)}</div><small>${esc(e.section==='trades'?([e.description,e.location].filter(Boolean).join(' • ')||S.label):(e.section==='contacts'?(e.description||''):e.section==='shops'?([e.category,e.location].filter(Boolean).join(' • ')||S.label):e.section==='services'?([e.category,e.route||e.location].filter(Boolean).join(' • ')||S.label):(e.route||e.location||S.label)))}</small></div><div class="ch">‹</div></div>`}
 // رقم مصري للعرض زي ما بنقوله: 201100350046 -> 01100350046، والأرضي والخدمات زي ما هي
 function fmtPhone(p){
@@ -634,6 +693,7 @@ function renderHub(){
   if(st.dlmiss)h+='<p class="empty dlmiss">الخبر أو العرض ده مش متاح دلوقتي — يمكن اتشال أو اتغير عنوانه.</p>';
   if(!list.length)h+=`<p class="empty">${k==='news'?'مفيش أخبار دلوقتي.<br>أول ما يتضاف خبر جديد هيظهر هنا.':'مفيش عروض دلوقتي.<br>أول ما يتضاف عرض جديد هيظهر هنا.'}</p>`;
   h+=list.map(x=>`<button class="nw tap" data-ni="${all.indexOf(x)}"><h3>${esc(x.title)}</h3>${(x.ts!=null||x.date)?`<small class="nwd">${esc(fmtHubDate(x))}</small>`:''}${x.body?`<p class="pv">${esc(x.body)}</p>`:''}<span class="nch">‹</span></button>`).join('');
+  h+=videosBlock();
   h+='</main>'+nav();
   $.innerHTML=h;bind();try{miniRadio()}catch(e){}
   $.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{sfx('tab');st.hub=b.dataset.h;st.dlmiss=false;history.replaceState({s:null,d:null,h:st.hub},'');render();window.scrollTo(0,0)});

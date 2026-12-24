@@ -448,3 +448,35 @@ html[data-theme="dark"] .mini.failed .mb{background:#3A2129;border-color:#5C2E37
 .privlink{text-align:center;margin:2px 0 16px;font-size:13px}
 .privlink a{color:#71808F;text-decoration:underline;cursor:pointer}
 html[data-theme="dark"] .privlink a{color:#93A3B8}
+
+/* فيديوهات القرية: كارت بصورة، ولو الصورة فشلت بيرجع لشكل بدون صورة */
+.vcard{display:block;text-decoration:none;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:12px;box-shadow:0 2px 8px rgba(14,31,61,.06)}
+.vthumb{position:relative;width:100%;aspect-ratio:16/9;background:#E9E4D6;overflow:hidden}
+.vthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.vplay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,14,26,.22)}
+.vplay i{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.vplay svg{width:22px;height:22px;fill:#152C52;margin-inline-start:3px}
+.vsrc{position:absolute;top:8px;inset-inline-start:8px;font-size:10.5px;font-weight:800;color:#fff;padding:3px 9px;border-radius:999px}
+.vsrc.yt{background:#C4302B}.vsrc.fb{background:#1877F2}
+.vbody{padding:12px 14px 14px;display:flex;gap:12px;align-items:center}
+.vbody .vtx{flex:1;min-width:0}
+.vbody b{display:block;font-size:15px;font-weight:800;color:var(--navy);line-height:1.5}
+.vbody small{display:block;font-size:12.5px;color:#6B7A8A;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vcirc{display:none;width:50px;height:50px;border-radius:50%;background:#152C52;align-items:center;justify-content:center;flex:none}
+.vcirc svg{width:20px;height:20px;fill:#fff;margin-inline-start:3px}
+.vtag{display:none;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;margin-top:6px}
+.vtag.yt{background:#FBE3E2;color:#8C1D18}.vtag.fb{background:#E3EEFD;color:#14498C}
+.vcard.nothumb .vthumb{display:none}
+.vcard.nothumb .vcirc{display:flex}
+.vcard.nothumb .vtag{display:inline-flex}
+html[data-theme="dark"] .vcard{background:#101F35;border-color:#233650}
+html[data-theme="dark"] .vbody b{color:#EAF1F8}
+html[data-theme="dark"] .vbody small{color:#93A3B8}
+html[data-theme="dark"] .vcirc{background:#1D3E6E}
+html[data-theme="dark"] .vthumb{background:#0E1B2E}
+html[data-theme="dark"] .vtag.yt{background:#2A1414;color:#F3B8B3}
+html[data-theme="dark"] .vtag.fb{background:#12233F;color:#9FC4F5}
+
+/* عنوان بلوك فيديوهات القرية جوه شاشة أخبار وعروض */
+.vidh{font-size:18px;font-weight:800;color:var(--navy);margin:24px 0 12px}
+html[data-theme="dark"] .vidh{color:#EAF1F8}
