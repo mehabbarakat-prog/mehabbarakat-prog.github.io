@@ -711,7 +711,7 @@ function render(){
     h+=`<div class="row" style="margin-top:20px"><h2>من قريتنا</h2></div><div class="photos"><img class="wide" src="assets/village.jpg" alt="دليل قريتنا ميت عفيف">${rotTile(0,'assets/skyline.jpg','ميت عفيف والمئذنة')}${rotTile(1,'assets/mosque.jpg','صلاة في ساحة الجامع')}${rotTile(2,'assets/dua.jpg','اللهم احفظ ميت عفيف وأهلها')}<img src="assets/eid.jpg" alt="صلاة العيد في القرية"></div>`;
   }else{
     if(sec==='places')h+=`<div class="applink"><span>🔗 لينك التطبيق المختصر</span><b dir="ltr">${APP_LINK}</b><button class="btn o" id="sh2">📤 مشاركة التطبيق</button></div><div class="applink"><span>تابعنا وتواصل معنا</span><a class="fblink" href="https://www.facebook.com/share/1A3P2eHvvK/" target="_blank" rel="noopener">${FB_SVG} قريتنا ميت عفيف</a><a class="walink" href="https://chat.whatsapp.com/KvXH5Jd3zgKDuHu7PAGsho" target="_blank" rel="noopener">${WA_SVG} جروب واتساب قريتنا ميت عفيف</a></div>`;
-    if(sec==='places')h+=aboutBlock()+youthBlock();
+    if(sec==='places')h+=aboutBlock()+youthBlock()+`<div class="privlink"><a href="privacy.html">سياسة الخصوصية</a></div>`;
     if(!sec)h+='<h2>نتائج البحث</h2>';
     if(!results.length)h+=`<p class="empty">${st.query?'مفيش نتائج للكلمة دي. جرّب اسم أو منطقة تانية.':(sec==='shops'&&st.shopTab==='pharm'?'لسه مفيش صيدليات مضافة.<br>أول ما تتضاف صيدلية هتظهر هنا.':sec==='trades'?'لسه مفيش أصحاب مهن مضافين.<br>أول ما يتضاف أسطى هيظهر هنا.':'لسه مفيش بيانات متاحة في القسم ده.')}</p>`;
     h+=results.map(card).join('');

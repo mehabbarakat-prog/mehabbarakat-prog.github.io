@@ -444,3 +444,7 @@ html[data-theme="dark"] .mini.failed{background:#2C1A20;border-color:#5C2E37;col
 html[data-theme="dark"] .mini.failed .mt small{color:#D89A9A}
 html[data-theme="dark"] .mini.failed .mb{background:#3A2129;border-color:#5C2E37;color:#F3C7C7}
 .rdcard .rdplay.wait{background:linear-gradient(135deg,#E4D9BE,#C6B489);color:#12233F}
+
+.privlink{text-align:center;margin:2px 0 16px;font-size:13px}
+.privlink a{color:#71808F;text-decoration:underline;cursor:pointer}
+html[data-theme="dark"] .privlink a{color:#93A3B8}
