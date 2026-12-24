@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#152C52">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة الإدارة — دليل قريتنا ميت عفيف</title>
+<link rel="icon" href="icons/icon-192.png">
+<script>(function(){var pref='auto';try{var v=localStorage.getItem('cg-theme');if(v==='light'||v==='dark'||v==='auto')pref=v}catch(e){}
+var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+var dark=pref==='dark'||(pref==='auto'&&mq&&mq.matches);
+document.documentElement.setAttribute('data-theme',dark?'dark':'light')})();</script>
+<style>
+@font-face{font-family:"Cairo";font-style:normal;font-weight:200 1000;font-display:swap;src:url(fonts/cairo-arabic.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10ECF,U+10EE0-10EFF,U+1EE00-1EE03,U+1EE05-1EE1F,U+1EE21-1EE22,U+1EE24,U+1EE27,U+1EE29-1EE32,U+1EE34-1EE37,U+1EE39,U+1EE3B,U+1EE42,U+1EE47,U+1EE49,U+1EE4B,U+1EE4D-1EE4F,U+1EE51-1EE52,U+1EE54,U+1EE57,U+1EE59,U+1EE5B,U+1EE5D,U+1EE5F,U+1EE61-1EE62,U+1EE64,U+1EE67-1EE6A,U+1EE6C-1EE72,U+1EE74-1EE77,U+1EE79-1EE7C,U+1EE7E,U+1EE80-1EE89,U+1EE8B-1EE9B,U+1EEA1-1EEA3,U+1EEA5-1EEA9,U+1EEAB-1EEBB,U+1EEF0-1EEF1}
+@font-face{font-family:"Cairo";font-style:normal;font-weight:200 1000;font-display:swap;src:url(fonts/cairo-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{--ink:#1B2A3A;--navy:#152C52;--navy2:#0E1F3D;--gold:#C8A24B;--gold2:#E6C877;--green:#1E7A46;--red:#B3261E;--surface:#F7F5EE;--line:#E7E2D2;--card:#fff;--muted:#5D6B7A;--body:#33404F;--field:#fff}
+html[data-theme="dark"]{--ink:#E7EEF7;--navy:#EAF1F8;--surface:#0B1729;--line:#233650;--card:#101F35;--muted:#93A3B8;--body:#AFBDD0;--field:#0E1B2E}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--surface);color:var(--ink);font-family:"Cairo",system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;position:sticky;top:0;background:linear-gradient(135deg,#0E1F3D,#152C52);color:#fff;z-index:5;box-shadow:0 2px 10px rgba(14,31,61,.25)}
+header h1{flex:1;margin:0;font-size:18px;font-weight:800}
+header .ib{border:0;background:none;color:#fff;font-size:20px;width:38px;height:38px;border-radius:50%}
+main{max-width:690px;margin:0 auto;padding:14px 14px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(14,31,61,.05)}
+.card h2{margin:0 0 10px;font-size:16px;color:var(--navy);font-weight:800}
+p.lbl{margin:0 0 6px;font-size:13px;color:var(--muted)}
+input,textarea,select{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);padding:11px 12px;font:inherit;font-size:14.5px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 2px rgba(200,162,75,.25)}
+textarea{min-height:64px;resize:vertical}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;border-radius:24px;border:0;font:inherit;font-weight:800;font-size:15px;cursor:pointer;margin-top:10px}
+.btn.p{background:linear-gradient(135deg,var(--green),#2E9E5B);color:#fff}
+.btn.o{background:transparent;color:var(--navy);border:1px solid #9FB0C9}
+.btn.d{background:transparent;color:var(--red);border:1px solid var(--red)}
+.btn:disabled{opacity:.55}
+.row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.row .tx{flex:1;min-width:0}
+.row b{display:block;font-size:14.5px;color:var(--navy);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.row .ch{color:#9AA7B5;font-size:20px}
+.hint{font-size:12.5px;color:var(--muted);margin:6px 0 0;line-height:1.7}
+.hint.ok{color:var(--green);font-weight:700}
+.hint.bad{color:var(--red);font-weight:700}
+.err{background:#FDECEA;border:1px solid #F3C4BF;color:#8C1D18;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-bottom:10px}
+html[data-theme="dark"] .err{background:#2A1414;border-color:#5A2420;color:#F3B8B3}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#12233F;color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:.22s;z-index:50;max-width:88%}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.chip{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:9px;background:#F3EEE0;color:#6B5A2A}
+html[data-theme="dark"] .chip{background:#1B2C44;color:#C9D8EA}
+.chip.no{background:#FDECEA;color:#8C1D18}
+html[data-theme="dark"] .chip.no{background:#2A1414;color:#F3B8B3}
+.search{margin-bottom:10px}
+.foot{text-align:center;color:var(--muted);font-size:12px;margin-top:18px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">لوحة الإدارة</h1><button class="ib" id="theme" aria-label="الوضع الليلي">◐</button></header>
+<main>
+  <div id="err" class="err hidden"></div>
+
+  <!-- ربط السكريبت (أول مرة بس) -->
+  <section id="setup" class="hidden">
+    <div class="card">
+      <h2>🔗 ربط الصفحة بالسكريبت</h2>
+      <p class="lbl">الصق رابط السكريبت اللي ظهر لك بعد النشر (بينتهي بـ /exec). بيتحفظ على الجهاز ده بس، ومش بيتبعت لحد.</p>
+      <input id="apiurl" dir="ltr" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
+      <button class="btn p" id="saveapi">حفظ الرابط</button>
+      <p class="hint">لو الرابط غلط، الصفحة هتقول لك إنها مش قادرة توصل.</p>
+    </div>
+  </section>
+
+  <!-- شاشة القفل -->
+  <section id="lock">
+    <div class="card">
+      <h2>🔒 دخول الإدارة</h2>
+      <p class="lbl">اكتب مفتاح الإدارة مرة واحدة. هيتحفظ على الجهاز ده بس، ومش هيتبعت لحد.</p>
+      <input id="key" type="password" autocomplete="off" placeholder="مفتاح الإدارة" dir="ltr">
+      <button class="btn p" id="unlock">دخول</button>
+      <button class="btn o" id="newkey">مش عندك مفتاح؟ اعمل واحد جديد</button>
+      <div id="keybox" class="hidden" style="margin-top:12px">
+        <p class="lbl">المفتاح ده بيتحط في السكريبت مرة واحدة: ⚙️ Project Settings ← Script properties ← إضافة ← الاسم ADMIN_KEY والقيمة هي المفتاح ده.</p>
+        <input id="keyout" readonly dir="ltr" style="text-align:center;font-weight:800;letter-spacing:1px">
+        <button class="btn o" id="copykey">انسخ المفتاح</button>
+        <p class="hint">بعد ما تحفظه في السكريبت، ارجع هنا واضغط «دخول» فوق.</p>
+      </div>
+      <p class="hint">لو المفتاح ضاع، بيتغير من سكريبت الشيت في دقيقة، وكل الأجهزة التانية بتقفل لوحدها.</p>
+    </div>
+  </section>
+
+  <!-- قائمة المحلات -->
+  <section id="list" class="hidden">
+    <input id="q" class="search" placeholder="دوّر باسم المحل أو النوع…">
+    <div class="card" style="padding:12px 14px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="flex:1"><b id="cnt" style="font-size:14px"></b><div class="hint" style="margin:2px 0 0" id="synced"></div></div>
+        <button class="btn o" id="reload" style="width:auto;height:38px;margin:0;padding:0 16px;font-size:13.5px">تحديث</button>
+      </div>
+      <button class="btn p" id="new" style="margin-top:12px">+ محل جديد</button>
+    </div>
+    <div id="rows"></div>
+    <p class="foot">التعديل بيمشي على شيت القرية على طول. الشيت هو الأصل، ولو الصفحة دي وقفت في أي وقت الشيت بيفضل زي ما هو.</p>
+  </section>
+
+  <!-- محرر المحل -->
+  <section id="edit" class="hidden">
+    <div class="card">
+      <h2 id="etitle">محل جديد</h2>
+      <p class="lbl">الاسم</p><input id="f_name">
+      <p class="lbl" style="margin-top:10px">النوع (زي: بقالة وتموين)</p><input id="f_category">
+      <p class="lbl" style="margin-top:10px">التليفون</p><input id="f_phone" dir="ltr" inputmode="tel">
+      <p class="lbl" style="margin-top:10px">واتساب (بالصيغة الدولية 20…)</p><input id="f_whatsapp" dir="ltr" inputmode="tel">
+      <p class="lbl" style="margin-top:10px">العنوان</p><input id="f_address">
+      <p class="lbl" style="margin-top:10px">المواعيد</p><input id="f_hours" placeholder="مثال: 9ص - 12م">
+      <p class="hint" id="hprev"></p>
+      <p class="lbl" style="margin-top:10px">لينك الصورة</p><input id="f_image" dir="ltr" placeholder="https://…">
+      <div style="display:flex;gap:10px;margin-top:10px">
+        <div style="flex:1"><p class="lbl">مميز</p><select id="f_featured"><option value="">لا</option><option value="yes">نعم</option></select></div>
+        <div style="flex:1"><p class="lbl">ظاهر في التطبيق</p><select id="f_active"><option value="yes">نعم</option><option value="no">لا</option></select></div>
+      </div>
+      <button class="btn p" id="save">حفظ</button>
+      <button class="btn d" id="del">حذف المحل</button>
+      <button class="btn o" id="cancel">رجوع</button>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ====== نفس دوال المواعيد اللي في app.js — لو اتغيرت هناك لازم تتغير هنا ====== */
+const norm=s=>String(s||'').toLowerCase().trim().replace(/[أإآٱ]/g,'ا').replace(/[ىی]/g,'ي').replace(/ة/g,'ه').replace(/[ـ\u064B-\u065F]/g,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const OH_DAY={'السبت':6,'الاحد':0,'الاثنين':1,'الاتنين':1,'الثلاثاء':2,'التلاتاء':2,'التلات':2,'الثلاث':2,'الاربعاء':3,'الاربع':3,'الخميس':4,'الجمعه':5};
+const OH_CLOSED=/(مقفول|مغلق|اجازه|عطله|راحه|closed)/;
+const OH_ALWAYS=/(24\s*ساع|علي مدار اليوم|طول اليوم|مفتوح دايما|دايما مفتوح|24\s*\/\s*7)/;
+const OH_TIME=/(\d{1,2})(?::(\d{1,2}))?\s*(صباحا|صباح|الصبح|صبح|am|مساء|مسا|بالليل|الليل|ظهرا|الضهر|ظهر|pm|ص|م|ض|ظ)?(?![ا-ي])/g;
+const OH_JOIN=/^\s*(?:-|~|الي|ال|ل|حتي|to|till|&)\s*$/;
+function ohMin(h,m,mark,is24){
+  h=+h;m=m?+m:0;
+  if(m>59||h>24)return null;
+  if(!mark&&is24)return h*60+m;
+  if(mark){
+    if(/^(ظهرا|الضهر|ظهر|ض|ظ)$/.test(mark))return h>12?null:(h===12?12:h+12)*60+m;
+    if(/^(م|مساء|مسا|بالليل|الليل|pm)$/.test(mark))return h>12?null:(h===12?24:h+12)*60+m;
+    return h>12?null:(h===12?0:h)*60+m;
+  }
+  if(h>=13)return h*60+m;
+  return null;
+}
+function ohParse(raw){
+  const s=norm(raw).replace(/[\u060c،]/g,',').replace(/[–—−…]/g,'-').replace(/\.{2,}/g,'-').replace(/\s+/g,' ').trim();
+  if(!s)return null;
+  if(OH_ALWAYS.test(s))return{always:true,offDays:[]};
+  const parts=s.split(/[,;\/]|\s+و\s+/).map(x=>x.trim()).filter(Boolean);
+  const ranges=[],offDays=[];let ok=false;
+  for(const p of parts){
+    const day=Object.keys(OH_DAY).find(d=>new RegExp('(^|\\s)'+d+'($|\\s)').test(p));
+    const closed=OH_CLOSED.test(p);
+    const toks=[...p.matchAll(OH_TIME)];
+    if(day&&closed&&!toks.length){offDays.push(OH_DAY[day]);ok=true;continue}
+    if(closed&&!toks.length){if(parts.length===1)return{closedAlways:true,offDays:[]};ok=true;continue}
+    let found=0;
+    const is24=toks.some(t=>!t[3]&&+t[1]>12);
+    for(let i=0;i<toks.length-1;i++){
+      const a=toks[i],b=toks[i+1];
+      if(!OH_JOIN.test(p.slice(a.index+a[0].length,b.index)))continue;
+      const s1=ohMin(a[1],a[2],a[3],is24),e1=ohMin(b[1],b[2],b[3],is24);
+      if(s1==null||e1==null)return null;
+      ranges.push([s1,e1<=s1?e1+1440:e1]);found++;i++;
+    }
+    if(!found)return null;
+    ok=true;
+  }
+  if(!ok||(!ranges.length&&!offDays.length))return null;
+  return{always:false,offDays,ranges};
+}
+function arTime(min){
+  min=((min%1440)+1440)%1440;
+  const h=Math.floor(min/60),m=min%60,h12=h%12||12;
+  const part=(h<5)?'بالليل':(h<12)?'الصبح':(h<15)?'الضهر':(h<18)?'العصر':(h<20)?'المغرب':'بالليل';
+  return h12+(m?':'+String(m).padStart(2,'0'):'')+' '+part;
+}
+function ohStateAt(sp,nowMin,nowDay){
+  if(!sp)return null;
+  if(sp.always)return{open:true,note:'24 ساعه'};
+  if(sp.closedAlways)return{open:false,note:''};
+  if(sp.offDays.indexOf(nowDay)>=0)return{open:false,note:'إجازة النهاردة'};
+  const cur=nowMin,curT=cur+1440;
+  for(const r of sp.ranges){if((cur>=r[0]&&cur<r[1])||(curT>=r[0]&&curT<r[1]))return{open:true,note:'لحد '+arTime(r[1])}}
+  if(!sp.ranges.length)return null;
+  let best=null;
+  for(const r of sp.ranges){const d=((r[0]-cur)%1440+1440)%1440;if(!best||d<best.d)best={d,s:r[0]}}
+  return{open:false,note:best?('يفتح '+arTime(best.s)):''};
+}
+function ohText(s){return s.open?('فاتح دلوقتي'+(s.note?' · '+s.note:'')):('مقفول دلوقتي'+(s.note?' · '+s.note:''))}
+/* ====== نهاية دوال المواعيد ====== */
+
+const API_STORE='cg-admin-api';
+let API='';
+try{API=localStorage.getItem(API_STORE)||''}catch(e){}
+const TAB='shops';
+const FIELDS=['id','name','category','phone','whatsapp','address','hours','image_url','featured','active'];
+const KEY_STORE='cg-admin-key';
+let KEY='',HEAD=[],ROWS=[],EDIT=null,BUSY=false;
+
+const $=id=>document.getElementById(id);
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2200)}
+function showErr(t){const e=$('err');if(!t){e.classList.add('hidden');e.textContent='';return}e.textContent=t;e.classList.remove('hidden')}
+function val(k,v){const i=FIELDS.indexOf(k);return i<0?'':(v&&v[i]!=null?String(v[i]):'')}
+
+async function api(params,post){
+  const u=post?API:API+'?'+new URLSearchParams(params).toString();
+  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),15000);
+  try{
+    const r=await fetch(u,post?{method:'POST',body:new URLSearchParams(params),cache:'no-store'}:{cache:'no-store',signal:ctl.signal});
+    const j=await r.json();
+    if(!j||j.ok!==true)throw new Error((j&&j.error)||'مفيش رد من السكريبت');
+    return j;
+  }catch(e){
+    throw new Error(e&&e.name==='AbortError'?'السكريبت مش بيرد (مهلة) — جرّب تاني':'مش قادر أوصل للسكريبت: '+(e.message||e));
+  }finally{clearTimeout(t)}
+}
+
+/* ---------- القفل ---------- */
+async function tryUnlock(k){
+  BUSY=true;$('unlock').disabled=true;showErr('');
+  try{
+    const j=await api({k:k,a:'ping'});
+    KEY=k;localStorage.setItem(KEY_STORE,k);
+    $('lock').classList.add('hidden');$('list').classList.remove('hidden');
+    if(j.sheet)$('synced').textContent='متوصل بـ: '+j.sheet;
+    await loadRows();
+    toast('أهلاً 👋');
+  }catch(e){showErr(e.message)}
+  finally{BUSY=false;$('unlock').disabled=false}
+}
+$('unlock').onclick=()=>{const k=$('key').value.trim();if(!k){showErr('اكتب المفتاح الأول');return}tryUnlock(k)};
+$('key').addEventListener('keydown',e=>{if(e.key==='Enter')$('unlock').click()});
+
+/* ---------- القائمة ---------- */
+async function loadRows(){
+  showErr('');
+  const j=await api({k:KEY,a:'list',tab:TAB});
+  HEAD=j.head||FIELDS;ROWS=j.rows||[];
+  $('cnt').textContent=ROWS.length+' محل في الشيت';
+  renderRows();
+}
+function renderRows(){
+  const q=norm($('q').value||'');
+  const box=$('rows');box.innerHTML='';
+  const list=ROWS.filter(r=>{
+    if(!q)return true;
+    const name=norm(val('name',r.v)),cat=norm(val('category',r.v)),ph=norm(val('phone',r.v));
+    return name.indexOf(q)>=0||cat.indexOf(q)>=0||ph.indexOf(q)>=0;
+  });
+  if(!list.length){box.innerHTML='<div class="card"><p class="hint">مفيش نتائج.</p></div>';return}
+  list.forEach(r=>{
+    const name=val('name',r.v)||'(بدون اسم)';
+    const cat=val('category',r.v),ph=val('phone',r.v);
+    const act=val('active',r.v).toLowerCase()==='no';
+    const el=document.createElement('div');el.className='row';
+    el.innerHTML='<div class="tx"><b></b><small></small></div><span class="ch">‹</span>';
+    el.querySelector('b').textContent=name;
+    el.querySelector('small').innerHTML='<span class="chip'+(act?' no':'')+'">'+(act?'مخفي':'ظاهر')+'</span> '+
+      (cat?'<span>'+cat.replace(/[<>&]/g,'')+'</span>':'')+(ph?' · <span dir="ltr">'+ph.replace(/[<>&]/g,'')+'</span>':'');
+    el.onclick=()=>openEdit(r);
+    box.appendChild(el);
+  });
+}
+$('q').oninput=renderRows;
+$('reload').onclick=async()=>{try{$('reload').disabled=true;await loadRows();toast('اتحدّث')}catch(e){showErr(e.message)}finally{$('reload').disabled=false}};
+
+/* ---------- المحرر ---------- */
+function fill(r){
+  $('f_name').value=val('name',r&&r.v);
+  $('f_category').value=val('category',r&&r.v);
+  $('f_phone').value=val('phone',r&&r.v);
+  $('f_whatsapp').value=val('whatsapp',r&&r.v);
+  $('f_address').value=val('address',r&&r.v);
+  $('f_hours').value=val('hours',r&&r.v);
+  $('f_image').value=val('image_url',r&&r.v);
+  $('f_featured').value=(val('featured',r&&r.v)||'').toLowerCase()==='yes'?'yes':'';
+  $('f_active').value=(val('active',r&&r.v)||'').toLowerCase()==='no'?'no':'yes';
+  hoursPreview();
+}
+function openEdit(r){
+  EDIT=r||null;
+  $('etitle').textContent=r?('تعديل: '+(val('name',r.v)||'محل')):'محل جديد';
+  $('del').classList.toggle('hidden',!r);
+  fill(r);
+  $('list').classList.add('hidden');$('edit').classList.remove('hidden');
+  window.scrollTo(0,0);
+}
+$('new').onclick=()=>openEdit(null);
+$('cancel').onclick=()=>{$('edit').classList.add('hidden');$('list').classList.remove('hidden');showErr('')};
+
+/* معاينة المواعيد: نفس اللي التطبيق هيعرضه بالظبط */
+function hoursPreview(){
+  const raw=$('f_hours').value;
+  const el=$('hprev');
+  el.className='hint';
+  if(!raw.trim()){el.textContent='سايب فاضي: التطبيق مش هيعرض فاتح ولا مقفول للمحل ده.';return}
+  const sp=ohParse(raw);
+  if(!sp){el.className='hint bad';el.textContent='⚠️ التطبيق مش فاهم المواعيد دي، وهيعرض المحل من غير حالة فاتح/مقفول. جرّب: 9ص - 12م';return}
+  const now=new Date();
+  const min=now.getHours()*60+now.getMinutes();
+  const st=ohStateAt(sp,min,now.getDay());
+  if(!st){el.className='hint';el.textContent='التطبيق فاهم المواعيد، بس مش هيعرف يقول فاتح ولا مقفول دلوقتي.';return}
+  el.className='hint ok';
+  el.textContent='التطبيق هيعرض: '+ohText(st);
+}
+$('f_hours').addEventListener('input',hoursPreview);
+
+function collect(){
+  return {
+    name:$('f_name').value.trim(),
+    category:$('f_category').value.trim(),
+    phone:$('f_phone').value.trim(),
+    whatsapp:$('f_whatsapp').value.trim(),
+    address:$('f_address').value.trim(),
+    hours:$('f_hours').value.trim(),
+    image_url:$('f_image').value.trim(),
+    featured:$('f_featured').value==='yes'?'yes':'',
+    active:$('f_active').value
+  };
+}
+$('save').onclick=async()=>{
+  if(BUSY)return;
+  const v=collect();
+  if(!v.name){showErr('الاسم مطلوب');return}
+  showErr('');BUSY=true;$('save').disabled=true;
+  try{
+    let j;
+    if(EDIT)j=await api({k:KEY,a:'save',tab:TAB,row:String(EDIT.r),v:JSON.stringify(v)},true);
+    else j=await api({k:KEY,a:'add',tab:TAB,v:JSON.stringify(v)},true);
+    await loadRows();
+    $('edit').classList.add('hidden');$('list').classList.remove('hidden');
+    toast(EDIT?'اتحفظ ✓':'اتضاف ✓');
+  }catch(e){showErr(e.message)}
+  finally{BUSY=false;$('save').disabled=false}
+};
+$('del').onclick=async()=>{
+  if(!EDIT||BUSY)return;
+  const nm=val('name',EDIT.v)||'المحل';
+  if(!confirm('تحذف «'+nm+'»؟\nهيتشال من التطبيق، والسطر في الشيت هيفضل مكانه فاضي.'))return;
+  showErr('');BUSY=true;$('del').disabled=true;
+  try{
+    await api({k:KEY,a:'del',tab:TAB,row:String(EDIT.r)},true);
+    await loadRows();
+    $('edit').classList.add('hidden');$('list').classList.remove('hidden');
+    toast('اتحذف');
+  }catch(e){showErr(e.message)}
+  finally{BUSY=false;$('del').disabled=false}
+};
+
+/* المظهر */
+$('theme').onclick=()=>{
+  const cur=document.documentElement.getAttribute('data-theme')==='dark';
+  const next=cur?'light':'dark';
+  document.documentElement.setAttribute('data-theme',next);
+  try{localStorage.setItem('cg-theme',next)}catch(e){}
+};
+
+/* ربط السكريبت */
+$('saveapi').onclick=()=>{
+  const u=$('apiurl').value.trim();
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[^\/]+\/exec/.test(u)){showErr('الرابط مش شكله صح — لازم يبدأ بـ https://script.google.com/macros/s/ وينتهي بـ /exec');return}
+  API=u;try{localStorage.setItem(API_STORE,u)}catch(e){}
+  showErr('');$('setup').classList.add('hidden');$('lock').classList.remove('hidden');
+  toast('اتربط ✓');
+  const k=(function(){try{return localStorage.getItem(KEY_STORE)||''}catch(e){return ''}})();
+  if(k)tryUnlock(k);
+};
+
+/* مفتاح جديد */
+function genKey(){
+  const a=new Uint8Array(18);(window.crypto||window.msCrypto).getRandomValues(a);
+  return Array.from(a).map(b=>('0'+b.toString(16)).slice(-2)).join('');
+}
+$('newkey').onclick=()=>{
+  const k=genKey();
+  try{localStorage.setItem(KEY_STORE,k)}catch(e){}
+  $('keyout').value=k;$('key').value=k;$('keybox').classList.remove('hidden');
+  showErr('');
+};
+$('copykey').onclick=async()=>{
+  const v=$('keyout').value;
+  try{await navigator.clipboard.writeText(v);toast('اتنسخ ✓')}catch(e){$('keyout').select();document.execCommand&&document.execCommand('copy');toast('حدده وانسخه')}
+};
+
+/* محاولة دخول تلقائي بالمفتاح المحفوظ */
+(function(){
+  if(!API){$('setup').classList.remove('hidden');$('lock').classList.add('hidden');return}
+  let k='';try{k=localStorage.getItem(KEY_STORE)||''}catch(e){}
+  if(k)tryUnlock(k);
+})();
+</script>
+</body>
+</html>
