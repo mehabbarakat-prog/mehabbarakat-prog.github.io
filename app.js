@@ -464,6 +464,32 @@ async function loadVideosJob(){
   VIDEOS=videosFromCsv(csv);
   try{localStorage.setItem('cg-vid',JSON.stringify(VIDEOS))}catch(e){}
   return true}
+// عنوان الفيديو من يوتيوب: بس للصفوف اللي عمود «العنوان» فيها فاضي.
+// الكارت بيتعرض فورًا بالعنوان الاحتياطي، والعنوان الحقيقي بيتكتب مكانه لما يوصل.
+const VT_KEY='cg-vt';
+let VT={};
+try{const o=JSON.parse(localStorage.getItem(VT_KEY)||'null');if(o&&typeof o==='object'&&!Array.isArray(o))VT=o}catch(e){}
+function vtSave(){try{localStorage.setItem(VT_KEY,JSON.stringify(VT))}catch(e){}}
+function applyTitles(){
+  document.querySelectorAll('.vcard[data-vl]').forEach(function(a){
+    const t=VT[a.getAttribute('data-vl')];
+    if(!t)return;
+    const b=a.querySelector('.vtx b');
+    if(b&&b.textContent!==t)b.textContent=t})}
+function hydrateTitles(){
+  applyTitles();
+  VIDEOS.forEach(function(v){
+    if(v.title)return;                        // عنده عنوان في الشيت: مفيش أي طلب
+    if(VT[v.link])return;                     // متجاب قبل كده على الجهاز ده
+    const id=ytId(v.link);
+    if(!id)return;                            // oembed بتاع يوتيوب بس
+    let ctl=null,to=null;
+    const opt={};
+    if(window.AbortController){ctl=new AbortController();opt.signal=ctl.signal;to=setTimeout(function(){try{ctl.abort()}catch(e){}},5000)}
+    fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id),opt)
+      .then(function(r){return r.ok?r.json():null})
+      .then(function(j){if(to)clearTimeout(to);const t=j&&j.title?String(j.title).trim():'';if(!t)return;VT[v.link]=t;vtSave();applyTitles()})
+      .catch(function(){if(to)clearTimeout(to)})})}
 function videosBlock(){
   if(!VIDEOS.length)return '';
   return '<h2 class="vidh">🎬 فيديوهات القرية</h2><div class="vidlist">'+VIDEOS.map(videoCard).join('')+'</div>'}
@@ -472,8 +498,8 @@ function videoCard(e){
   const badge=yt?'<span class="vsrc yt">▶ يوتيوب</span>':(fb?'<span class="vsrc fb">f فيسبوك</span>':'');
   const tag=yt?'<span class="vtag yt">▶ يوتيوب</span>':(fb?'<span class="vtag fb">f فيسبوك</span>':'');
   const img=e.thumb?'<div class="vthumb"><img src="'+esc(e.thumb)+'" alt="" loading="lazy" onerror="this.closest(\'.vcard\').classList.add(\'nothumb\')"><div class="vplay"><i>'+PLAY_SVG+'</i></div>'+badge+'</div>':'';
-  const name=e.title||(e.src?('فيديو '+e.src):'فيديو');   // مفيش عمود عنوان في تبويبه: بنكتب نوع الفيديو
-  return '<a class="vcard'+(e.thumb?'':' nothumb')+'" href="'+esc(e.link)+'" target="_blank" rel="noopener">'+img+
+  const name=e.title||VT[e.link]||(e.src?('فيديو '+e.src):'فيديو');   // العنوان من الشيت، أو من يوتيوب، أو نوع الفيديو
+  return '<a class="vcard'+(e.thumb?'':' nothumb')+'" data-vl="'+esc(e.link)+'" href="'+esc(e.link)+'" target="_blank" rel="noopener">'+img+
     '<div class="vbody"><span class="vcirc">'+PLAY_SVG+'</span><span class="vtx"><b>'+esc(name)+'</b>'+
     (e.description?'<small>'+esc(e.description)+'</small>':'')+tag+'</span></div></a>'}
 
@@ -695,7 +721,7 @@ function renderHub(){
   h+=list.map(x=>`<button class="nw tap" data-ni="${all.indexOf(x)}"><h3>${esc(x.title)}</h3>${(x.ts!=null||x.date)?`<small class="nwd">${esc(fmtHubDate(x))}</small>`:''}${x.body?`<p class="pv">${esc(x.body)}</p>`:''}<span class="nch">‹</span></button>`).join('');
   h+=videosBlock();
   h+='</main>'+nav();
-  $.innerHTML=h;bind();try{miniRadio()}catch(e){}
+  $.innerHTML=h;bind();try{miniRadio()}catch(e){};if(VIDEOS.length)try{hydrateTitles()}catch(e){}
   $.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{sfx('tab');st.hub=b.dataset.h;st.dlmiss=false;history.replaceState({s:null,d:null,h:st.hub},'');render();window.scrollTo(0,0)});
   $.querySelectorAll('[data-ni]').forEach(b=>b.onclick=()=>{sfx('open');st.nd={k,i:+b.dataset.ni};history.pushState({s:null,d:null,h:st.hub,n:st.nd},'');render();window.scrollTo(0,0)});
 }
