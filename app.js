@@ -478,6 +478,7 @@ try{const o=JSON.parse(localStorage.getItem(VT_KEY)||'null');if(o&&typeof o==='o
 function vtSave(){try{localStorage.setItem(VT_KEY,JSON.stringify(VT))}catch(e){}}
 function applyTitles(){
   document.querySelectorAll('.vcard[data-vl]').forEach(function(a){
+    if(a.hasAttribute('data-vt'))return;      // عنوانه مكتوب في الشيت: مش بنلمسه
     const t=VT[a.getAttribute('data-vl')];
     if(!t)return;
     const b=a.querySelector('.vtx b');
@@ -507,7 +508,7 @@ function videoCard(e){
   const tag=yt?'<span class="vtag yt">▶ يوتيوب</span>':(fb?'<span class="vtag fb">f فيسبوك</span>':'');
   const img=thumb?'<div class="vthumb"><img src="'+esc(thumb)+'" alt="" loading="lazy" onerror="this.closest(\'.vcard\').classList.add(\'nothumb\')"><div class="vplay"><i>'+PLAY_SVG+'</i></div>'+badge+'</div>':'';
   const name=e.title||VT[e.link]||(e.src?('فيديو '+e.src):'فيديو');   // العنوان من الشيت، أو من يوتيوب، أو نوع الفيديو
-  return '<a class="vcard'+(thumb?'':' nothumb')+'" data-vl="'+esc(e.link)+'" href="'+esc(e.link)+'" target="_blank" rel="noopener">'+img+
+  return '<a class="vcard'+(thumb?'':' nothumb')+'" data-vl="'+esc(e.link)+'"'+(e.title?' data-vt="1"':'')+' href="'+esc(e.link)+'" target="_blank" rel="noopener">'+img+
     '<div class="vbody"><span class="vcirc">'+PLAY_SVG+'</span><span class="vtx"><b>'+esc(name)+'</b>'+
     (e.description?'<small>'+esc(e.description)+'</small>':'')+tag+'</span></div></a>'}
 
