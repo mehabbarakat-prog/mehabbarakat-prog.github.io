@@ -427,6 +427,7 @@ const VID_TAB='فيديوهات';
 const VID_T_COLS=['العنوان','عنوان الفيديو','عنوان','title','name','الاسم','اسم الفيديو'];
 const VID_L_COLS=['اللينك','الرابط','لينك','link','url','link photos','رابط الفيديو','رابط'];
 const VID_D_COLS=['الوصف','وصف','تفاصيل','description','desc'];
+const VID_I_COLS=['الصورة','صورة','صورة الفيديو','image','image_url','img','photo','thumbnail','thumb'];
 const PLAY_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 function vidSource(u){
   u=String(u||'');
@@ -450,13 +451,18 @@ function videosFromCsv(csv){
   const iL=find(VID_L_COLS);
   if(iL<0)return [];
   const iT=find(VID_T_COLS),iD=find(VID_D_COLS);
+  let iI=find(VID_I_COLS);
+  if(iI===iL)iI=-1;                       // نفس عمود اللينك؟ منقراهوش كصورة
   const out=[];
   for(let i=1;i<rows.length;i++){
     const r=rows[i]||[];
     const l=String(r[iL]||'').trim();
     if(!/^https?:\/\//i.test(l))continue;
     const t=String(iT>=0?(r[iT]||''):'').trim();
-    out.push({section:'videos',title:t,description:iD>=0?String(r[iD]||'').trim():'',link:l,src:vidSource(l),thumb:vidThumb(l)})}
+    const pic=String(iI>=0?(r[iI]||''):'').trim();
+    const okPic=/^https?:\/\//i.test(pic)||/^(\.\/|\/)?(assets|img|icons)\//i.test(pic);   // لينك صورة، أو مسار جوّه التطبيق
+    out.push({section:'videos',title:t,description:iD>=0?String(r[iD]||'').trim():'',link:l,src:vidSource(l),
+      image:okPic?pic:'',thumb:vidThumb(l)})}
   return out}
 async function loadVideosJob(){
   const csv=await fetchTab(VID_TAB);
@@ -495,11 +501,13 @@ function videosBlock(){
   return '<h2 class="vidh">🎬 فيديوهات القرية</h2><div class="vidlist">'+VIDEOS.map(videoCard).join('')+'</div>'}
 function videoCard(e){
   const yt=e.src==='يوتيوب',fb=e.src==='فيسبوك';
+  const pic=e.image?fixPhoto(e.image):'';        // صورة من عمود «الصورة» بتغلب صورة يوتيوب
+  const thumb=pic||e.thumb||'';
   const badge=yt?'<span class="vsrc yt">▶ يوتيوب</span>':(fb?'<span class="vsrc fb">f فيسبوك</span>':'');
   const tag=yt?'<span class="vtag yt">▶ يوتيوب</span>':(fb?'<span class="vtag fb">f فيسبوك</span>':'');
-  const img=e.thumb?'<div class="vthumb"><img src="'+esc(e.thumb)+'" alt="" loading="lazy" onerror="this.closest(\'.vcard\').classList.add(\'nothumb\')"><div class="vplay"><i>'+PLAY_SVG+'</i></div>'+badge+'</div>':'';
+  const img=thumb?'<div class="vthumb"><img src="'+esc(thumb)+'" alt="" loading="lazy" onerror="this.closest(\'.vcard\').classList.add(\'nothumb\')"><div class="vplay"><i>'+PLAY_SVG+'</i></div>'+badge+'</div>':'';
   const name=e.title||VT[e.link]||(e.src?('فيديو '+e.src):'فيديو');   // العنوان من الشيت، أو من يوتيوب، أو نوع الفيديو
-  return '<a class="vcard'+(e.thumb?'':' nothumb')+'" data-vl="'+esc(e.link)+'" href="'+esc(e.link)+'" target="_blank" rel="noopener">'+img+
+  return '<a class="vcard'+(thumb?'':' nothumb')+'" data-vl="'+esc(e.link)+'" href="'+esc(e.link)+'" target="_blank" rel="noopener">'+img+
     '<div class="vbody"><span class="vcirc">'+PLAY_SVG+'</span><span class="vtx"><b>'+esc(name)+'</b>'+
     (e.description?'<small>'+esc(e.description)+'</small>':'')+tag+'</span></div></a>'}
 
