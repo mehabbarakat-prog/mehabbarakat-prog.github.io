@@ -480,3 +480,25 @@ html[data-theme="dark"] .vtag.fb{background:#12233F;color:#9FC4F5}
 /* عنوان بلوك فيديوهات القرية جوه شاشة أخبار وعروض */
 .vidh{font-size:18px;font-weight:800;color:var(--navy);margin:24px 0 12px}
 html[data-theme="dark"] .vidh{color:#EAF1F8}
+
+/* ====== تقييم الناس (نجوم) ====== */
+.rate{margin-top:18px;padding:16px;border-radius:20px;background:#fff;border:1px solid var(--line);box-shadow:0 4px 14px rgba(14,31,61,.06)}
+.rate h3{margin:0 0 4px;font-size:16px;font-weight:800;color:var(--navy)}
+.rate .avg{font-size:13px;color:#5A6B7F;margin:0}
+.rate .avg b{font-size:15px;color:var(--navy)}
+.rate .stars{display:flex;gap:6px;margin:12px 0 2px;direction:ltr;justify-content:flex-end}
+.rate .stars button{border:0;background:none;padding:2px;font-size:30px;line-height:1;cursor:pointer;color:#D9D3C0;transition:transform .08s}
+.rate .stars button.on{color:var(--gold)}
+.rate .stars button:active{transform:scale(.9)}
+.rate .hint{margin:6px 0 0;font-size:12px;color:#5A6B7F}
+.rate textarea{width:100%;margin-top:10px;min-height:46px;border:1px solid #D8D2C0;border-radius:14px;padding:10px 12px;font:inherit;font-size:14px;resize:none;background:#FBFAF5;color:var(--ink)}
+.rate .thanks{margin:10px 0 0;font-size:13px;font-weight:700;color:var(--green)}
+.rate .mine{margin:8px 0 0;font-size:12px;color:#5A6B7F}
+.rate .mine b{color:var(--gold)}
+html[data-theme="dark"] .rate{background:#101F35;border-color:var(--line);box-shadow:none}
+html[data-theme="dark"] .rate h3{color:var(--gold2)}
+html[data-theme="dark"] .rate .avg,html[data-theme="dark"] .rate .hint,html[data-theme="dark"] .rate .mine{color:#A9B8CB}
+html[data-theme="dark"] .rate .avg b{color:#E9EFF7}
+html[data-theme="dark"] .rate .stars button{color:#2C3F5C}
+html[data-theme="dark"] .rate .stars button.on{color:var(--gold2)}
+html[data-theme="dark"] .rate textarea{background:#0C1B30;border-color:var(--line);color:var(--ink)}

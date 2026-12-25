@@ -277,6 +277,7 @@ async function reload(){
   await extrasP;await hubP;await galP;await vidP;
   if(d){entries=withExtras(d);lastDataAt=Date.now();try{localStorage.setItem('cg-data',JSON.stringify(d));localStorage.setItem('cg-city',CITY)}catch(e){}}
   else{entries=withExtras(entries);toast('تعذّر تحديث البيانات، بنعرض آخر نسخة محفوظة')}
+  loadRatings().then(()=>{if(st.detail!=null)render()}).catch(()=>{});
   st.loading=false;render();if(!openDeepLink())deepLinkMissing()}
 function go(section,push=true){
   sfx('open');
@@ -616,6 +617,79 @@ async function loadGallery(){
   const list=galFromCsv(csv);
   if(list){gal=list;try{localStorage.setItem('cg-gal',JSON.stringify(gal))}catch(e){}}}
 function galPhotos(){return Array.isArray(gal)?gal.filter(Boolean):[]}
+
+/* ====== تقييم الناس: نجوم تحت كل محل واسطى وسواق توك توك ======
+   القراية بـ JSONP والكتابة POST، والمفتاح هنا مفتاح تقييمات بس (يقدر يكتب تقييم ومش أكتر). */
+const RATINGS_API='https://script.google.com/macros/s/AKfycbwLd4gNvWaAf30wgNOXWHtM6et4zO9pUME0UARSOhNVPY2z6kxZW3zIxj5KzGY1Pjvz3g/exec';
+const RATINGS_TOKEN='mit-afif-ratings-1';
+const RATEABLE={shops:1,trades:1,tukTuks:1};
+let RATINGS={},MYRAT={};
+try{const c=JSON.parse(localStorage.getItem('cg-ratings')||'null');if(c&&typeof c==='object')RATINGS=c}catch(e){}
+try{const c=JSON.parse(localStorage.getItem('cg-mine')||'null');if(c&&typeof c==='object')MYRAT=c}catch(e){}
+function deviceId(){let d='';try{d=localStorage.getItem('cg-dev')||''}catch(e){}
+  if(!d){d='d'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);try{localStorage.setItem('cg-dev',d)}catch(e){}}
+  return d}
+function jsonp(url,params){
+  return new Promise((res,rej)=>{
+    const cb='cgr_'+Math.random().toString(36).slice(2,10);
+    const q=new URLSearchParams(params);q.set('cb',cb);
+    const s=document.createElement('script');let done=false;
+    const clean=()=>{try{delete window[cb]}catch(e){window[cb]=undefined}if(s.parentNode)s.parentNode.removeChild(s)};
+    const t=setTimeout(()=>{if(done)return;done=true;clean();rej(new Error('timeout'))},9000);
+    window[cb]=j=>{if(done)return;done=true;clearTimeout(t);clean();res(j)};
+    s.onerror=()=>{if(done)return;done=true;clearTimeout(t);clean();rej(new Error('net'))};
+    s.src=url+'?'+q.toString();document.head.appendChild(s)})}
+async function loadRatings(){
+  if(!RATINGS_API)return;
+  try{const j=await jsonp(RATINGS_API,{a:'ratings',t:RATINGS_TOKEN,d:deviceId()});
+    if(j&&j.ok){RATINGS=j.shops||{};MYRAT=j.mine||{};
+      try{localStorage.setItem('cg-ratings',JSON.stringify(RATINGS));localStorage.setItem('cg-mine',JSON.stringify(MYRAT))}catch(e){}
+    }}catch(e){}
+}
+function rkey(e){return slug(e.title)}
+function rateBlock(e){
+  if(!RATEABLE[e.section])return '';
+  const k=rkey(e),r=RATINGS[k]||{avg:0,n:0},mine=MYRAT[k];
+  const avg=r.n?('تقييم <b><bdi>'+r.avg+'</bdi></b> من <bdi>5</bdi> · <bdi>'+r.n+'</bdi> '+(r.n===1?'تقييم':'تقييمات')):'لسه محدش قيّم';
+  const stars=[1,2,3,4,5].map(i=>`<button type="button" data-s="${i}" class="${mine&&mine.stars>=i?'on':''}" aria-label="${i} من 5">★</button>`).join('');
+  return `<section class="rate" id="ratebox"><h3>تقييم الناس</h3><p class="avg">${avg}</p>`+
+    `<div class="stars" id="rstars">${stars}</div>`+
+    `<p class="hint" id="rhint">${mine?('تقييمك '+mine.stars+' من 5 — دوس على النجوم تغيّره'):'دوس على النجوم وقول رأيك'}</p>`+
+    `<div id="rform" style="display:none"><textarea id="rtext" maxlength="120" placeholder="تعليق قصير (اختياري)"></textarea><button class="btn f" id="rsend">إرسال التقييم</button></div>`+
+    `<p class="thanks" id="rthanks" style="display:none">شكراً! تقييمك اتسجل</p></section>`;
+}
+function wireRate(e){
+  const box=document.getElementById('ratebox');if(!box)return;
+  const k=rkey(e);let chosen=(MYRAT[k]&&MYRAT[k].stars)||0;
+  const btns=[...box.querySelectorAll('#rstars button')];
+  const paint=()=>btns.forEach(b=>b.classList.toggle('on',+b.dataset.s<=chosen));
+  btns.forEach(b=>b.onclick=()=>{
+    chosen=+b.dataset.s;paint();
+    const f=document.getElementById('rform');f.style.display='';
+    const tx=document.getElementById('rtext');tx.value=(MYRAT[k]&&MYRAT[k].comment)||'';
+  });
+  const send=document.getElementById('rsend');
+  send.onclick=async()=>{
+    if(!chosen){toast('اختار النجوم الأول');return}
+    if(!RATINGS_API){toast('التقييم مش متاح دلوقتي');return}
+    const c=String(document.getElementById('rtext').value||'').trim().slice(0,120);
+    send.disabled=true;send.textContent='بيتبعت…';
+    try{
+      await fetch(RATINGS_API,{method:'POST',body:new URLSearchParams({a:'rate',t:RATINGS_TOKEN,sec:e.section,name:e.title,dev:deviceId(),r:String(chosen),c:c}),cache:'no-store'});
+    }catch(_){}
+    await new Promise(r=>setTimeout(r,700));
+    await loadRatings();
+    const box2=document.getElementById('ratebox');
+    if(box2){
+      const r2=RATINGS[k]||{avg:0,n:0},m2=MYRAT[k];
+      box2.querySelector('.avg').innerHTML=r2.n?('تقييم <b><bdi>'+r2.avg+'</bdi></b> من <bdi>5</bdi> · <bdi>'+r2.n+'</bdi> '+(r2.n===1?'تقييم':'تقييمات')):'لسه محدش قيّم';
+      document.getElementById('rhint').textContent=m2?('تقييمك '+m2.stars+' من 5 — دوس على النجوم تغيّره'):'دوس على النجوم وقول رأيك';
+      if(m2&&m2.stars===chosen){document.getElementById('rform').style.display='none';document.getElementById('rthanks').style.display=''}
+      else{send.disabled=false;send.textContent='إرسال التقييم';toast('مش قادر أتأكد إن التقييم وصل — جرّب تاني')}
+      paint();
+    }
+  };
+}
 function stopCoverFlip(){if(window._covT){clearInterval(window._covT);window._covT=null}}
 function startCoverFlip(){
   stopCoverFlip();
@@ -1147,11 +1221,13 @@ function renderDetail(e){
   phones.forEach((p,k)=>{h+=`<a class="btn ${k?'o':'f'}" href="${esc(telHref(p))}">📞 اتصل&nbsp;<span dir=ltr>${esc(fmtPhone(p))}</span></a>`});
   if(phones.length===1)h+=`<button class="btn o" id="cp">⧉ نسخ الرقم</button>`;
   if(wa&&!e.drivers)h+=`<a class="btn o" href="${esc(wa)}" target="_blank" rel="noopener">💬 تواصل عبر واتساب&nbsp;<span dir=ltr>${esc(fmtPhone(e.whatsapp))}</span></a>`;
+  h+=rateBlock(e);
   h+='</main>';$.innerHTML=h;startCoverFlip();try{miniRadio()}catch(e){}
   document.getElementById('back').onclick=()=>history.back();
   wireTheme();wireSnd();wireRadio(e);
   if(isPlace)setMapBtn(e,isLong?full:'');
   if(isPlace){const dh=document.getElementById('dh');if(dh){if(urls.length>1)bindAlbum(dh);else if(!urls.length)probePlace(dh,e)}}
+  try{wireRate(e)}catch(_){}
   const cp=document.getElementById('cp');
   if(cp)cp.onclick=async()=>{const pn=fmtPhone(phones[0]||'');try{await navigator.clipboard.writeText(pn)}catch(_){const t=document.createElement('textarea');t.value=pn;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast('تم نسخ الرقم')}}
 // ====== تحديث تلقائي كل 30 ثانية (والصفحة ظاهرة) ======
