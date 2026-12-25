@@ -518,7 +518,7 @@ function card(e){if(e.section==='videos')return videoCard(e);const i=entries.ind
 // رقم مصري للعرض زي ما بنقوله: 201100350046 -> 01100350046، والأرضي والخدمات زي ما هي
 function fmtPhone(p){
   const raw=String(p==null?'':p).trim();if(!raw)return raw;
-  let d=raw.replace(/[^\d+]/g,'').replace(/\D/g,'');
+  let d=phoneDigits(raw);
   if(!d)return raw;
   if(/^0020/.test(d))d=d.slice(4);
   else if(/^20\d{9,11}$/.test(d))d=d.slice(2);
@@ -526,7 +526,27 @@ function fmtPhone(p){
   if(d.length>=8&&d.charAt(0)!=='0'&&/^[2-9]/.test(d))return '0'+d;
   return d;
 }
-function telHref(p){let d=String(p).replace(/[^\d+]/g,'');if(/^20\d{10}$/.test(d))d='+'+d;else if(/^1[0125]\d{8}$/.test(d))d='+20'+d;return 'tel:'+d}
+// أرقام عربية أو فارسية -> لاتينية، وبعدها أرقام بس
+function phoneDigits(v){
+  return String(v==null?'':v)
+    .replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660))
+    .replace(/[\u06F0-\u06F9]/g,c=>String(c.charCodeAt(0)-0x06F0))
+    .replace(/[^\d]/g,'')}
+// رقم جاهز للاستخدام: بيشيل 00 في الأول، وبيحوّل المصري لصيغة 20...
+function phoneIntl(v){
+  let d=phoneDigits(v);
+  if(!d)return '';
+  if(d.slice(0,2)==='00')d=d.slice(2);
+  if(d.slice(0,2)==='20'&&d.length>=11&&d.length<=12)return d;
+  if(d.length===11&&d.charAt(0)==='0')return '20'+d.slice(1);
+  if(/^1[0125]\d{8}$/.test(d))return '20'+d;
+  return d}
+function telHref(p){
+  const d=phoneIntl(p);
+  if(!d)return 'tel:';
+  if(d.slice(0,2)==='20'&&d.length>=11&&d.length<=12)return 'tel:+'+d;
+  return 'tel:'+d}
+function waHref(p){const d=phoneIntl(p);return d?('https://wa.me/'+d):''}
 function infoRow(icon,label,val,ph){return `<div class="info"><span class="i">${icon}</span><div><small>${label}</small><div class="${ph?'ph':''}">${esc(val)}</div></div></div>`}
 function nav(){
   const sel=st.hub||st.nd?4:st.section==='services'?1:st.section==='contacts'?2:st.section==='places'?3:0;
@@ -1092,7 +1112,7 @@ async function setMapBtn(e,fb){
   if(a&&ab){a.querySelector('p').textContent=ab;a.style.display=''}}
 function renderDetail(e){
   const S=e.icon?Object.assign({},SECTIONS[e.section],{icon:e.icon}):SECTIONS[e.section];
-  let wa=e.whatsapp?e.whatsapp.replace(/[^\d]/g,''):'';if(/^0?1[0125]\d{8}$/.test(wa))wa='20'+wa.replace(/^0/,'');
+  const wa=waHref(e.whatsapp);
   let h=`<header><button class="ib" id="back" aria-label="رجوع">→</button><h1>${esc(e.sectionLabel||S.label)}</h1></header><main>`;
   const urls=String(e.image||'').split(/[\n|,]+/).map(x=>fixPhoto(x)).filter(Boolean);
   const isPlace=e.section==='places';
@@ -1125,7 +1145,7 @@ function renderDetail(e){
   if(e.drivers){h+=`<h2 class="drh">السواقين</h2>`;e.drivers.forEach(d=>{h+=`<div class="drv"><div class="dn">👤 ${esc(d.name||'سواق')}</div>${[d.phone,d.phone2].filter(Boolean).map((p,k)=>`<a class="btn ${k?'o':'f'}" href="${esc(telHref(p))}" style="margin-bottom:8px">📞 اتصل&nbsp;<span dir=ltr>${esc(fmtPhone(p))}</span></a>`).join('')||`<div class="ph">رقمه هيتضاف بعد التحقق</div>`}</div>`})}
   if(!e.drivers&&!e.stream&&(e.section!=='places'||e.phone))h+=infoRow('📞','رقم التواصل',fmtPhone(e.phone)||'هيتضاف بعد التحقق',!!e.phone);
   if(!e.drivers&&e.phone)h+=`<a class="btn f" href="${esc(telHref(e.phone))}">📞 اتصل الآن</a><button class="btn o" id="cp">⧉ نسخ الرقم</button>`;
-  if(wa)h+=`<a class="btn o" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 تواصل عبر واتساب</a>`;
+  if(wa)h+=`<a class="btn o" href="${esc(wa)}" target="_blank" rel="noopener">💬 تواصل عبر واتساب</a>`;
   h+='</main>';$.innerHTML=h;startCoverFlip();try{miniRadio()}catch(e){}
   document.getElementById('back').onclick=()=>history.back();
   wireTheme();wireSnd();wireRadio(e);
