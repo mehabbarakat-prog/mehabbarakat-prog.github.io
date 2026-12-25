@@ -121,8 +121,8 @@ const ALIASES={
   driver:['driver','driver_name','السائق','اسم السائق'],
   fare:['fare','price','الأجرة','الاجرة','السعر'],
   phone:['phone','mobile','tel','الهاتف','التليفون','الموبايل','رقم الهاتف','رقم التليفون','رقم','رقم الموبايل','phone 1','phone1','رقم 1','رقم1'],
-  phone2:['phone2','phone 2','phone_2','رقم 2','رقم2','الهاتف 2','موبايل 2'],
-  whatsapp:['whatsapp','واتساب','الواتساب','واتس'],
+  phone2:['phone2','phone 2','phone_2','رقم 2','رقم2','الهاتف 2','موبايل 2','موبايل2','رقم الموبايل 2','رقم الموبايل2','تليفون 2','رقم التليفون 2'],
+  whatsapp:['whatsapp','whatsapp 1','whats app','واتساب','الواتساب','واتس','واتساب 1'],
   active:['active','enabled','نشط','فعال','مفعل'],
   tag:['category','type','role','التصنيف','النوع','الدور','الوظيفة','المهنه','المهنة'],
   hours:['hours','المواعيد','ساعات العمل'],
@@ -195,12 +195,12 @@ function entriesFromCsv(csv,def){
   const grouped=[],byLine={};
   out.forEach(e=>{
     if(e.section!=='rides'){grouped.push(e);return}
-    const k=norm(e.title),d=(e.driver||e.phone||e.phone2)?{name:e.driver,phone:e.phone,phone2:e.phone2}:null;
+    const k=norm(e.title),d=(e.driver||e.phone||e.phone2||e.whatsapp)?{name:e.driver,phone:e.phone,phone2:e.phone2,whatsapp:e.whatsapp}:null;
     const g=byLine[k];
     if(!g){const n=Object.assign({},e,{drivers:d?[d]:[]});byLine[k]=n;grouped.push(n);return}
     ['description','route','fare','location','image','mapUrl','about'].forEach(f=>{if(!g[f]&&e[f])g[f]=e[f]});
     if(d)g.drivers.push(d)});
-  grouped.forEach(e=>{if(e.drivers&&e.drivers.length===1&&!e.drivers[0].phone2){e.driver=e.drivers[0].name;e.phone=e.drivers[0].phone;delete e.drivers}else if(e.drivers){delete e.driver;delete e.phone;if(!e.drivers.length)delete e.drivers}});
+  grouped.forEach(e=>{if(e.drivers&&e.drivers.length===1&&!e.drivers[0].phone2&&!e.drivers[0].whatsapp){e.driver=e.drivers[0].name;e.phone=e.drivers[0].phone;delete e.drivers}else if(e.drivers){delete e.driver;delete e.phone;if(!e.drivers.length)delete e.drivers}});
   return grouped}
 function aboutFromCsv(csv){
   const rows=parseCsv(csv);let city,intro;const covers=[];
@@ -242,7 +242,7 @@ async function loadFromSheet(onPart){
   }
   return loaded}
 function matches(e,text){
-  const f=[e.title,e.description,e.location,e.hours,e.route,e.driver,e.fare,e.phone,e.whatsapp,...(e.drivers||[]).map(d=>(d.name||'')+' '+(d.phone||'')),SECTIONS[e.section].label].filter(Boolean).join(' ');
+  const f=[e.title,e.description,e.location,e.hours,e.route,e.driver,e.fare,e.phone,e.phone2,e.whatsapp,...(e.drivers||[]).map(d=>(d.name||'')+' '+(d.phone||'')),SECTIONS[e.section].label].filter(Boolean).join(' ');
   const hay=norm(f);return norm(text).split(/\s+/).every(w=>hay.includes(w))}
 // ====== الحالة ======
 let entries=BUNDLED;
@@ -1142,17 +1142,18 @@ function renderDetail(e){
   if(!e.drivers&&e.driver)h+=infoRow('👤','السائق',e.driver);
   if(e.route)h+=infoRow('🛣️','خط السير',e.route);
   if(e.fare)h+=infoRow('💰','الأجرة',e.fare);
-  if(e.drivers){h+=`<h2 class="drh">السواقين</h2>`;e.drivers.forEach(d=>{h+=`<div class="drv"><div class="dn">👤 ${esc(d.name||'سواق')}</div>${[d.phone,d.phone2].filter(Boolean).map((p,k)=>`<a class="btn ${k?'o':'f'}" href="${esc(telHref(p))}" style="margin-bottom:8px">📞 اتصل&nbsp;<span dir=ltr>${esc(fmtPhone(p))}</span></a>`).join('')||`<div class="ph">رقمه هيتضاف بعد التحقق</div>`}</div>`})}
-  if(!e.drivers&&!e.stream&&(e.section!=='places'||e.phone))h+=infoRow('📞','رقم التواصل',fmtPhone(e.phone)||'هيتضاف بعد التحقق',!!e.phone);
-  if(!e.drivers&&e.phone)h+=`<a class="btn f" href="${esc(telHref(e.phone))}">📞 اتصل الآن</a><button class="btn o" id="cp">⧉ نسخ الرقم</button>`;
-  if(wa)h+=`<a class="btn o" href="${esc(wa)}" target="_blank" rel="noopener">💬 تواصل عبر واتساب</a>`;
+  if(e.drivers){h+=`<h2 class="drh">السواقين</h2>`;e.drivers.forEach(d=>{const dps=[d.phone,d.phone2].map(x=>String(x||'').trim()).filter(Boolean),dwa=d.whatsapp?waHref(d.whatsapp):'';h+=`<div class="drv"><div class="dn">👤 ${esc(d.name||'سواق')}</div>`+dps.map((p,k)=>`<a class="btn ${k?'o':'f'}" href="${esc(telHref(p))}" style="margin-bottom:8px">📞 اتصل&nbsp;<span dir=ltr>${esc(fmtPhone(p))}</span></a>`).join('')+(dwa?`<a class="btn o" href="${esc(dwa)}" target="_blank" rel="noopener" style="margin-bottom:8px">💬 تواصل عبر واتساب&nbsp;<span dir=ltr>${esc(fmtPhone(d.whatsapp))}</span></a>`:'')+`</div>`})}
+  const phones=e.drivers?[]:[e.phone,e.phone2].map(x=>String(x||'').trim()).filter(Boolean);
+  phones.forEach((p,k)=>{h+=`<a class="btn ${k?'o':'f'}" href="${esc(telHref(p))}">📞 اتصل&nbsp;<span dir=ltr>${esc(fmtPhone(p))}</span></a>`});
+  if(phones.length===1)h+=`<button class="btn o" id="cp">⧉ نسخ الرقم</button>`;
+  if(wa&&!e.drivers)h+=`<a class="btn o" href="${esc(wa)}" target="_blank" rel="noopener">💬 تواصل عبر واتساب&nbsp;<span dir=ltr>${esc(fmtPhone(e.whatsapp))}</span></a>`;
   h+='</main>';$.innerHTML=h;startCoverFlip();try{miniRadio()}catch(e){}
   document.getElementById('back').onclick=()=>history.back();
   wireTheme();wireSnd();wireRadio(e);
   if(isPlace)setMapBtn(e,isLong?full:'');
   if(isPlace){const dh=document.getElementById('dh');if(dh){if(urls.length>1)bindAlbum(dh);else if(!urls.length)probePlace(dh,e)}}
   const cp=document.getElementById('cp');
-  if(cp)cp.onclick=async()=>{const pn=fmtPhone(e.phone);try{await navigator.clipboard.writeText(pn)}catch(_){const t=document.createElement('textarea');t.value=pn;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast('تم نسخ الرقم')}}
+  if(cp)cp.onclick=async()=>{const pn=fmtPhone(phones[0]||'');try{await navigator.clipboard.writeText(pn)}catch(_){const t=document.createElement('textarea');t.value=pn;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast('تم نسخ الرقم')}}
 // ====== تحديث تلقائي كل 30 ثانية (والصفحة ظاهرة) ======
 let pollDelay=30000,pollBusy=false,pollT=null,lastTouch=Date.now(),lastDataAt=0;
 ['touchstart','click','keydown','scroll','mousemove'].forEach(ev=>window.addEventListener(ev,()=>{lastTouch=Date.now()},{passive:true}));
