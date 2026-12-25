@@ -160,6 +160,20 @@ function kind(h){
   if(/^(تفاصيل الخبر|تفاصيل العرض|description|value|الوصف)$/.test(s))return 'long';
   return 'text';
 }
+/* أرقام التليفون بتتكتب في الشيت بصيغة 20xxxxxxxxxx (من غير الصفر اللي في الأول)،
+   لأن عمود الرقم في الشيت ممكن يكون نوعه رقم فالصفر بيطير. نفس قاعدة التطبيق. */
+function toIntl(v){
+  let d=String(v==null?'':v)
+    .replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660))
+    .replace(/[\u06F0-\u06F9]/g,c=>String(c.charCodeAt(0)-0x06F0))
+    .replace(/[^\d]/g,'');
+  if(!d)return '';
+  if(d.slice(0,2)==='00')d=d.slice(2);
+  if(d.slice(0,2)==='20'&&d.length>=11&&d.length<=12)return d;
+  if(d.length===11&&d.charAt(0)==='0')return '20'+d.slice(1);
+  if(/^1[0125]\d{8}$/.test(d))return '20'+d;
+  return d;
+}
 function isRequired(h){return REQUIRED.indexOf(String(h||'').trim().toLowerCase())>=0||REQUIRED.indexOf(String(h||'').trim())>=0}
 
 /* ====== الاتصال بالسكريبت ======
@@ -425,7 +439,7 @@ function collect(){
     if(kind(h)==='id'&&!EDIT)return;              // الـ id بيتولد في السكريبت
     const el=$('f_'+i);if(!el)return;
     let v=String(el.value==null?'':el.value).trim();
-    if(kindFor(h,v)==='tel')v=v.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));   // أرقام عربية -> لاتينية
+    if(kindFor(h,v)==='tel')v=toIntl(v);   // 01012345678 -> 201012345678 (صيغة الشيت)
     o[h]=v;
   });
   return o;
