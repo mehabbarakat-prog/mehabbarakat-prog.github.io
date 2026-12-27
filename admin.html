@@ -85,6 +85,7 @@ html[data-theme="dark"] .chip.no{background:#2A1414;color:#F3B8B3}
   <section id="home" class="hidden">
     <div class="tabs" id="tablist"></div>
     <p class="foot" id="sheetname"></p>
+    <p class="foot" id="endpoint" dir="ltr"></p>
   </section>
 
   <section id="list" class="hidden">
@@ -203,7 +204,7 @@ async function api(params,post){
     const r=await fetch(API,{method:'POST',body:new URLSearchParams(params),cache:'no-store',signal:ctl.signal});
     const txt=await r.text();
     let j=null;try{j=JSON.parse(txt)}catch(e){}
-    if(!j)throw new Error('رد السكريبت مش مفهوم — اضغط تحديث وشوف الشيت');
+    if(!j)throw new Error('رد السكريبت مش مفهوم — اضغط تحديث وشوف الشيت. الرد: '+String(txt||'').replace(/\s+/g,' ').slice(0,120));
     if(j.ok!==true)throw new Error(j.error||'السكريبت رفض العملية');
     return j;
   }catch(e){
@@ -222,6 +223,7 @@ async function tryUnlock(k){
     KEY=k;localStorage.setItem(KEY_STORE,k);
     $('lock').classList.add('hidden');$('home').classList.remove('hidden');
     if(j.sheet)$('sheetname').textContent='الشيت: '+j.sheet;
+    const ep=$('endpoint');if(ep){const m=String(API).match(/macros\/s\/([^\/]+)\/exec/);ep.textContent='السكريبت: '+((m&&m[1])?('…'+m[1].slice(-8)):String(API).replace(/^https?:\/\//,'').split('/')[0])}
     await loadCounts();
     toast('أهلاً 👋');
   }catch(e){showErr(e.message)}
