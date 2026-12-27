@@ -287,6 +287,10 @@ async function apiWrite(params,verify){
   try{resp=await api(params,true)}catch(e){err=e}
   let fresh=null;
   try{await new Promise(r=>setTimeout(r,800));fresh=await apiGet({k:KEY,a:'list',tab:TAB})}catch(e){}
+  // لو السكريبت رد إن العملية نجحت، دي أقوى إشارة: الشيت اتكتب فيه فعلاً.
+  // القراءة التانية بتتأكد بس، وممكن تختلف في الشكل (مثلاً الشيت بيحول الرقم لصيغته)،
+  // فمش صح نعتبر اختلاف الشكل فشل.
+  if(resp&&resp.ok)return fresh;
   if(fresh&&verify(fresh))return fresh;
   if(err)throw err;
   throw new Error('الشيت مارجّعش التغيير — اضغط تحديث وشوف الشيت قبل ما تعيد');
@@ -458,7 +462,8 @@ $('save').onclick=async()=>{
           j=>rowMatches((j.rows||[]).find(r=>r.r===rowNo),v,false))
       : await apiWrite({k:KEY,a:'add',tab:TAB,hh:HH,v:JSON.stringify(v)},
           j=>(j.rows||[]).some(r=>rowMatches(r,v,true)));
-    applyList(fresh);await loadCounts();
+    if(fresh)applyList(fresh);else await loadRows();
+    await loadCounts();
     $('edit').classList.add('hidden');$('list').classList.remove('hidden');
     toast(EDIT?'اتحفظ ✓':'اتضاف ✓');
   }catch(e){showErr(e.message)}
@@ -472,7 +477,8 @@ $('del').onclick=async()=>{
     const rowNo=EDIT.r;
     const fresh=await apiWrite({k:KEY,a:'del',tab:TAB,row:String(EDIT.r),idv:(IDCOL>=0?String(EDIT.v[IDCOL]||''):''),fp:EDIT.fp,hh:HH},
       j=>!(j.rows||[]).some(r=>r.r===rowNo&&r.v.some(c=>String(c||'').trim()!=='')&&rowMatches(r,collect(),false)));
-    applyList(fresh);await loadCounts();
+    if(fresh)applyList(fresh);else await loadRows();
+    await loadCounts();
     $('edit').classList.add('hidden');$('list').classList.remove('hidden');
     toast('اتحذف');
   }catch(e){showErr(e.message)}
