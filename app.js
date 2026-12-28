@@ -675,7 +675,7 @@ function wireRate(e){
     const c=String(document.getElementById('rtext').value||'').trim().slice(0,120);
     send.disabled=true;send.textContent='بيتبعت…';
     try{
-      await fetch(RATINGS_API,{method:'POST',body:new URLSearchParams({a:'rate',t:RATINGS_TOKEN,sec:e.section,name:e.title,dev:deviceId(),r:String(chosen),c:c}),cache:'no-store'});
+      await fetch(RATINGS_API,{method:'POST',body:new URLSearchParams({a:'rate',t:RATINGS_TOKEN,sec:e.section,name:e.title,dev:deviceId(),r:String(chosen),cm:c}),cache:'no-store'});
     }catch(_){}
     await new Promise(r=>setTimeout(r,700));
     await loadRatings();
