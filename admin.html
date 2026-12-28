@@ -379,7 +379,9 @@ function fieldHtml(h,i,v,ro){
   const k=kindFor(h,v),id='f_'+i,req=isRequired(h);
   let inp='';
   if(k==='yesno'){
-    const cur=norm(v)==='yes'||v==='1'||norm(v)==='نعم';
+    // «ظاهر في التطبيق» في صف جديد بيبدأ «نعم» عشان الصف مايتخزنش مخفي بالغلط
+    const isActive=String(h).trim().toLowerCase()==='active';
+    const cur=(isActive&&!EDIT&&v==='')?true:(norm(v)==='yes'||v==='1'||norm(v)==='نعم');
     inp='<select id="'+id+'"><option value="yes"'+(cur?' selected':'')+'>نعم</option><option value="no"'+(!cur?' selected':'')+'>لا</option></select>';
   }else if(k==='long'){
     inp='<textarea id="'+id+'"'+(ro?' readonly':'')+'>'+esc(v)+'</textarea>';
