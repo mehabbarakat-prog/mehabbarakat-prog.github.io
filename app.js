@@ -693,14 +693,15 @@ async function loadRatings(){
     }}catch(e){}
 }
 function rkey(e){return slug(e.title)}
-// آخر التعليقات اللي الناس كتبتها (أحدث ٣). الشيت هو المصدر الوحيد: لو الصف اتشال، التعليق بيختفي.
-function cmtsHtml(k){
+// آخر التعليقات اللي الناس كتبتها (أحدث ٣) في مربع لوحده تحت إجمالي التقييمات.
+// الشيت هو المصدر الوحيد: لو الصف اتشال، التعليق بيختفي.
+function cmtsBox(k){
   const cm=(CMTS[k]||[]).filter(x=>x&&String(x.c||'').trim()).slice(0,3);
   if(!cm.length)return '';
-  return '<div class="rcmts"><h4>آخر التعليقات</h4>'+cm.map(x=>{
+  return '<section class="cmtsbox" id="cmtsbox"><h3>آخر التعليقات</h3>'+cm.map(x=>{
     const n=Math.max(1,Math.min(5,Math.round(Number(x.s)||0)));
     return '<div class="rcmt"><div class="rch"><span class="rcs" aria-label="'+n+' من 5">'+'★'.repeat(n)+'</span><b>زائر</b></div><p dir="auto">'+esc(String(x.c).slice(0,140))+'</p></div>';
-  }).join('')+'</div>';
+  }).join('')+'</section>';
 }
 function rateBlock(e){
   if(!RATEABLE[e.section])return '';
@@ -710,9 +711,9 @@ function rateBlock(e){
   return `<section class="rate" id="ratebox"><h3>تقييم الناس</h3><p class="avg">${avg}</p>`+
     `<div class="stars" id="rstars">${stars}</div>`+
     `<p class="hint" id="rhint">${mine?('تقييمك '+mine.stars+' من 5 — دوس على النجوم تغيّره'):'دوس على النجوم وقول رأيك'}</p>`+
-    cmtsHtml(k)+
     `<div id="rform" style="display:none"><textarea id="rtext" maxlength="120" placeholder="تعليق قصير (اختياري)"></textarea><button class="btn f" id="rsend">إرسال التقييم</button></div>`+
-    `<p class="thanks" id="rthanks" style="display:none">شكراً! تقييمك اتسجل</p></section>`;
+    `<p class="thanks" id="rthanks" style="display:none">شكراً! تقييمك اتسجل</p></section>`+
+    cmtsBox(k);
 }
 function wireRate(e){
   const box=document.getElementById('ratebox');if(!box)return;
@@ -742,8 +743,8 @@ function wireRate(e){
       document.getElementById('rhint').textContent=m2?('تقييمك '+m2.stars+' من 5 — دوس على النجوم تغيّره'):'دوس على النجوم وقول رأيك';
       if(m2&&m2.stars===chosen){
         document.getElementById('rform').style.display='none';document.getElementById('rthanks').style.display='';
-        const cc=box2.querySelector('.rcmts'),nh=cmtsHtml(k),rf=document.getElementById('rform');
-        if(cc&&nh)cc.outerHTML=nh;else if(!cc&&nh&&rf)rf.insertAdjacentHTML('beforebegin',nh);
+        const old=document.getElementById('cmtsbox'),nh=cmtsBox(k),rb=document.getElementById('ratebox');
+        if(old&&nh)old.outerHTML=nh;else if(!old&&nh&&rb)rb.insertAdjacentHTML('afterend',nh);else if(old&&!nh)old.remove();
       }
       else{send.disabled=false;send.textContent='إرسال التقييم';toast('مش قادر أتأكد إن التقييم وصل — جرّب تاني')}
       paint();
