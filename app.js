@@ -668,9 +668,10 @@ function galPhotos(){return Array.isArray(gal)?gal.filter(Boolean):[]}
 const RATINGS_API='https://script.google.com/macros/s/AKfycbwLd4gNvWaAf30wgNOXWHtM6et4zO9pUME0UARSOhNVPY2z6kxZW3zIxj5KzGY1Pjvz3g/exec';
 const RATINGS_TOKEN='mit-afif-ratings-1';
 const RATEABLE={shops:1,trades:1,tukTuks:1};
-let RATINGS={},MYRAT={};
+let RATINGS={},MYRAT={},CMTS={};
 try{const c=JSON.parse(localStorage.getItem('cg-ratings')||'null');if(c&&typeof c==='object')RATINGS=c}catch(e){}
 try{const c=JSON.parse(localStorage.getItem('cg-mine')||'null');if(c&&typeof c==='object')MYRAT=c}catch(e){}
+try{const c=JSON.parse(localStorage.getItem('cg-cmts')||'null');if(c&&typeof c==='object')CMTS=c}catch(e){}
 function deviceId(){let d='';try{d=localStorage.getItem('cg-dev')||''}catch(e){}
   if(!d){d='d'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);try{localStorage.setItem('cg-dev',d)}catch(e){}}
   return d}
@@ -687,11 +688,20 @@ function jsonp(url,params){
 async function loadRatings(){
   if(!RATINGS_API)return;
   try{const j=await jsonp(RATINGS_API,{a:'ratings',t:RATINGS_TOKEN,d:deviceId()});
-    if(j&&j.ok){RATINGS=j.shops||{};MYRAT=j.mine||{};
-      try{localStorage.setItem('cg-ratings',JSON.stringify(RATINGS));localStorage.setItem('cg-mine',JSON.stringify(MYRAT))}catch(e){}
+    if(j&&j.ok){RATINGS=j.shops||{};MYRAT=j.mine||{};CMTS=j.cmts||{};
+      try{localStorage.setItem('cg-ratings',JSON.stringify(RATINGS));localStorage.setItem('cg-mine',JSON.stringify(MYRAT));localStorage.setItem('cg-cmts',JSON.stringify(CMTS))}catch(e){}
     }}catch(e){}
 }
 function rkey(e){return slug(e.title)}
+// آخر التعليقات اللي الناس كتبتها (أحدث ٣). الشيت هو المصدر الوحيد: لو الصف اتشال، التعليق بيختفي.
+function cmtsHtml(k){
+  const cm=(CMTS[k]||[]).filter(x=>x&&String(x.c||'').trim()).slice(0,3);
+  if(!cm.length)return '';
+  return '<div class="rcmts"><h4>آخر التعليقات</h4>'+cm.map(x=>{
+    const n=Math.max(1,Math.min(5,Math.round(Number(x.s)||0)));
+    return '<div class="rcmt"><div class="rch"><span class="rcs" aria-label="'+n+' من 5">'+'★'.repeat(n)+'</span><b>زائر</b></div><p dir="auto">'+esc(String(x.c).slice(0,140))+'</p></div>';
+  }).join('')+'</div>';
+}
 function rateBlock(e){
   if(!RATEABLE[e.section])return '';
   const k=rkey(e),r=RATINGS[k]||{avg:0,n:0},mine=MYRAT[k];
@@ -700,6 +710,7 @@ function rateBlock(e){
   return `<section class="rate" id="ratebox"><h3>تقييم الناس</h3><p class="avg">${avg}</p>`+
     `<div class="stars" id="rstars">${stars}</div>`+
     `<p class="hint" id="rhint">${mine?('تقييمك '+mine.stars+' من 5 — دوس على النجوم تغيّره'):'دوس على النجوم وقول رأيك'}</p>`+
+    cmtsHtml(k)+
     `<div id="rform" style="display:none"><textarea id="rtext" maxlength="120" placeholder="تعليق قصير (اختياري)"></textarea><button class="btn f" id="rsend">إرسال التقييم</button></div>`+
     `<p class="thanks" id="rthanks" style="display:none">شكراً! تقييمك اتسجل</p></section>`;
 }
@@ -729,7 +740,11 @@ function wireRate(e){
       const r2=RATINGS[k]||{avg:0,n:0},m2=MYRAT[k];
       box2.querySelector('.avg').innerHTML=r2.n?('تقييم <b><bdi>'+r2.avg+'</bdi></b> من <bdi>5</bdi> · <bdi>'+r2.n+'</bdi> '+(r2.n===1?'تقييم':'تقييمات')):'لسه محدش قيّم';
       document.getElementById('rhint').textContent=m2?('تقييمك '+m2.stars+' من 5 — دوس على النجوم تغيّره'):'دوس على النجوم وقول رأيك';
-      if(m2&&m2.stars===chosen){document.getElementById('rform').style.display='none';document.getElementById('rthanks').style.display=''}
+      if(m2&&m2.stars===chosen){
+        document.getElementById('rform').style.display='none';document.getElementById('rthanks').style.display='';
+        const cc=box2.querySelector('.rcmts'),nh=cmtsHtml(k),rf=document.getElementById('rform');
+        if(cc&&nh)cc.outerHTML=nh;else if(!cc&&nh&&rf)rf.insertAdjacentHTML('beforebegin',nh);
+      }
       else{send.disabled=false;send.textContent='إرسال التقييم';toast('مش قادر أتأكد إن التقييم وصل — جرّب تاني')}
       paint();
     }
