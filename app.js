@@ -275,6 +275,7 @@ async function reload(){
   };
   const d=await loadFromSheet((k,list)=>{parts[k]=list;paint()});
   await extrasP;await hubP;await galP;await vidP;
+  updateBadge();
   if(d){entries=withExtras(d);lastDataAt=Date.now();try{localStorage.setItem('cg-data',JSON.stringify(d));localStorage.setItem('cg-city',CITY)}catch(e){}}
   else{entries=withExtras(entries);toast('تعذّر تحديث البيانات، بنعرض آخر نسخة محفوظة')}
   loadRatings().then(()=>{if(st.detail!=null)render()}).catch(()=>{});
@@ -593,6 +594,50 @@ async function loadHub(){
   for(const k of ['news','offers']){
     for(const name of HUB_TABS[k]){const csv=await fetchTab(name);if(csv==null)continue;const l=hubFromCsv(csv,k);if(l){res[k]=l;break}}}
   if(res.news||res.offers){hub={news:res.news||hub.news,offers:res.offers||hub.offers};try{localStorage.setItem('cg-hub',JSON.stringify(hub))}catch(e){}}}
+// ====== شارة الأيقونة: عدد الأخبار والعروض اللي لسه ماتفتحتش ======
+// بتشتغل في المتصفحات اللي فيها Badging API (كروم على أندرويد لما التطبيق متثبت)،
+// وفي أي متصفح تاني (آيفون، ديسكتوب) بترجع على طول من غير أي أثر.
+// الأخبار بتتحسب بالتاريخ اللي في الشيت وكمان باسمها عشان خبر ينزل في نفس اليوم
+// اللي فتح فيه القسم يبان. العروض مفيهاش تاريخ في الشيت، فبتتحسب بالعدد.
+const BADGE_KEY='cg-badge';
+function badgeState(){try{const c=JSON.parse(localStorage.getItem(BADGE_KEY)||'null');return c&&typeof c==='object'?c:null}catch(e){return null}}
+function badgeSave(o){try{localStorage.setItem(BADGE_KEY,JSON.stringify(o))}catch(e){}}
+function hubLiveNow(){return{news:(hub.news||[]).filter(x=>!x.past),offers:(hub.offers||[])}}
+function badgeCounts(){
+  const live=hubLiveNow(),s=badgeState();
+  if(!s)return{news:0,offers:0,fresh:true};
+  const t=Number(s.t)||0,n=Number(s.n)||0,seen=new Set(Array.isArray(s.k)?s.k:[]);
+  // الخبر جديد لو عنوانه مكانش موجود وقت آخر زيارة (والتاريخ بيستخدم كاحتياطي لو مفيش عناوين محفوظة)
+  const news=live.news.filter(x=>seen.size?!seen.has(x.title):(x.ts!=null&&x.ts>t)).length;
+  const offers=Math.max(0,live.offers.length-n);
+  // لو مفيش أي بيانات أخبار/عروض محمّلة (أول تشغيل من غير نت) مابنخمّنش عدد
+  if(!live.news.length&&!live.offers.length&&(t>0||n>0))return{news:0,offers:0,fresh:false,unknown:true};
+  return{news,offers,fresh:false};
+}
+function updateBadge(){
+  let n=0;
+  try{
+    const c=badgeCounts();
+    if(c.fresh){const live=hubLiveNow();badgeSave({t:Date.now(),n:live.offers.length,k:live.news.map(x=>x.title).slice(0,60)});n=0}
+    else if(c.unknown)n=NaN;   // مش عارفين العدد: نقطة حمرا بس
+    else n=c.news+c.offers;
+  }catch(e){n=0}
+  try{
+    const dot=!Number.isFinite(n);   // العدد مش معروف: نقطة حمرا من غير رقم
+    if(dot||n>0){
+      if(typeof navigator.setAppBadge==='function'){
+        const r=dot?navigator.setAppBadge():navigator.setAppBadge(n);
+        if(r&&r.catch)r.catch(()=>{})
+      }
+    }else if(typeof navigator.clearAppBadge==='function'){const r=navigator.clearAppBadge();if(r&&r.catch)r.catch(()=>{})}
+  }catch(e){}
+}
+function markHubSeen(){
+  const live=hubLiveNow();
+  badgeSave({t:Date.now(),n:live.offers.length,k:live.news.map(x=>x.title).slice(0,60)});
+  updateBadge();
+}
+
 // ====== صور القرية: تبويب في الشيت بيقلّب صور «من قريتنا» ======
 const GAL_TAB='صور القرية';
 const GAL_COLS=['link photos','link','photo','photos','image','image_url','images','رابط','رابط الصورة','لينك','الصورة','صور','صورة'];
@@ -827,6 +872,7 @@ function renderHub(){
   $.innerHTML=h;bind();try{miniRadio()}catch(e){};if(VIDEOS.length)try{hydrateTitles()}catch(e){}
   $.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{sfx('tab');st.hub=b.dataset.h;st.dlmiss=false;history.replaceState({s:null,d:null,h:st.hub},'');render();window.scrollTo(0,0)});
   $.querySelectorAll('[data-ni]').forEach(b=>b.onclick=()=>{sfx('open');st.nd={k,i:+b.dataset.ni};history.pushState({s:null,d:null,h:st.hub,n:st.nd},'');render();window.scrollTo(0,0)});
+  markHubSeen();
 }
 function renderNewsDetail(){
   const {k,i}=st.nd,x=(hub[k]||[])[i];
@@ -1260,12 +1306,13 @@ async function pollTick(force){
       pollDelay=30000;lastDataAt=Date.now();
     }else pollDelay=force?8000:Math.min(pollDelay*2,120000);
     if(cityChanged)try{localStorage.setItem('cg-city',CITY)}catch(e){}
+    updateBadge();
     if((dataChanged||hubChanged||galChanged||cityChanged)&&!st.prayers&&!st.nd){const y=window.scrollY;render();window.scrollTo(0,y)}
   }catch(e){pollDelay=force?8000:Math.min(pollDelay*2,120000)}
   pollBusy=false;if(!document.hidden)schedulePoll(pollDelay);return ok}
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){clearTimeout(pollT);stopMotion();return}
-  lastTouch=Date.now();startMotion();
+  lastTouch=Date.now();startMotion();updateBadge();
   if(Date.now()-lastDataAt>=25000)refreshNow(true);else schedulePoll(1200)});
 // ====== أول ما النت يرجع: تحديث فوري من غير إعادة تحميل ولا ما الصفحة تتحرك ======
 const syncEl=document.getElementById('synctag');let syncHideT=null,syncWaitT=null;
