@@ -517,3 +517,13 @@ html[data-theme="dark"] .cmtsbox .rcs{color:var(--gold2)}
 html[data-theme="dark"] .cmtsbox .rch b{color:#A9B8CB;background:#1B2C44}
 html[data-theme="dark"] .cmtsbox .rcmt p{color:#DDE6F1}
 html[data-theme="dark"] .rate textarea{background:#0C1B30;border-color:var(--line);color:var(--ink)}
+
+/* ===== الموسوعة التاريخية: كارت في الرئيسية بيوصل لقسم القراءة ===== */
+.ency{display:flex;align-items:center;gap:13px;margin:14px 0 4px;padding:15px 16px;border-radius:20px;background:linear-gradient(135deg,var(--navy2),var(--navy) 65%,#1D3E6E);border:1px solid rgba(200,162,75,.5);box-shadow:0 8px 18px rgba(14,31,61,.2);color:#fff;text-decoration:none}
+.ency:active{box-shadow:0 0 0 2px var(--gold)}
+.ency .ei{width:50px;height:50px;border-radius:15px;background:rgba(255,255,255,.12);border:1px solid rgba(200,162,75,.45);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.ency .et{flex:1;min-width:0}
+.ency b{display:block;font-size:17px;font-weight:900;color:#fff;line-height:1.3}
+.ency small{display:block;font-size:11.5px;color:var(--gold2);font-weight:700;margin-top:3px;line-height:1.5}
+.ency small.es{color:rgba(255,255,255,.75);font-weight:600}
+.ency .eh{color:rgba(255,255,255,.6);font-size:22px;flex:none}
