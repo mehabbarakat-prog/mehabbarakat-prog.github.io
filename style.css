@@ -284,6 +284,7 @@ html[data-theme="dark"] .dhero,html[data-theme="dark"] .dhero .cap{background:#1
 html[data-theme="dark"] .dhero img{background:#132339}
 html[data-theme="dark"] .dhero .cap h3,html[data-theme="dark"] .dhero.noimg .cap h3{color:#F2F6FB}
 html[data-theme="dark"] .dhero .cap p,html[data-theme="dark"] .dhero.noimg .cap p{color:#AFBDD0}
+html[data-theme="dark"] .dhero.noimg{background:#101F35!important;border-color:var(--line)}
 html[data-theme="dark"] .alb{background:#132339}
 html[data-theme="dark"] .drv,html[data-theme="dark"] .applink{background:#101F35;border-color:var(--line)}
 
